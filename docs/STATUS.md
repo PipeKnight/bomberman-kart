@@ -1,5 +1,27 @@
 # Bomberman Kart — development status
 
+## 2026-12-23 · White Bomber cup finished
+
+Four races with pad input only, White in the Light Kart. The cup total is 21 points, 3rd
+behind 32 and 24; the Total Result screen and the podium ceremony show, then the title.
+
+| Race | Course sections | Place | Points |
+| --- | --- | --- | --- |
+| 1 Joy Park A | 228 | 3rd | 5 |
+| 2 | 331 | 4th | 3 |
+| 3 | 258 | 4th | 3 |
+| 4 | 253 | 1st, 4'01"21 | 10 |
+
+`tools/cup.py` runs each race from a saved state with several driver settings, like a
+retry, and continues from a finish with points. Races 1 and 2 needed several tries; without
+points the cup ends at the title, which I also saw. The inputs of the used races are in
+`tests/white-bomber-cup-r*.inputs`. Races ran on Vulkan, the results in the software GS
+([captures](../tests/white-bomber-cup-result-software.sha256)). One run of each.
+
+**Items.** L1 uses the item. In a separate drive of race 1 the kart picked up and used five
+(types 2, 1, 2, 1, 5): the game's item slot empties after each press. The cup races above
+used none. **Reverse** is R1 or Circle; Square only brakes.
+
 ## 2026-12-23 · Wide mode
 
 Cold boot with a card that has Screen: Wide saved, software GS, no saved state, through the

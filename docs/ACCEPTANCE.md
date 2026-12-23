@@ -14,6 +14,7 @@ Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence
 
 - [x] Finished Grand Prix race, with results (scripted pad input, Linux, headless)
 - [x] Save, full exit and reload (options and language)
+- [x] Whole Grand Prix cup with total result and podium; items used
 - [ ] Save and reload a race record; Auto Save
 - [x] Two-player battle race; each pad moves its own kart
 - [x] Wide mode in menus and at the race start (software, viewed at 16:9)

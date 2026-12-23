@@ -47,16 +47,19 @@ class Guest:
 
 
 def race(guest):
-    """The game task's work area: the only one whose first 12 pointers lead to players 0-11."""
+    """The game task's work area: the only one whose first pointers lead to players 0, 1, ..."""
     task, seen = TASKS, set()
     while 0x100000 <= task < 0x1FFFF00 and task not in seen:
         seen.add(task)
         node = guest.read(task, "7I")
         if 0x100000 <= node[6] < 0x1FF0000:
-            players = guest.read(node[6], "12I")
-            count = sum(0x100000 <= p < 0x1FFE000 for p in players)
-            if count >= 2 and all(guest.read(p + 0xA6C, "i")[0] == i for i, p in enumerate(players[:count])):
-                return node[6], players[:count]
+            table, count = guest.read(node[6], "12I"), 0
+            while (count < 12 and 0x100000 <= table[count] < 0x1FFE000
+                   and guest.read(table[count] + 0xA6C, "i")[0] == count):
+                count += 1
+            course, = guest.read(node[6] + 0x154, "I") if count else (0,)
+            if 0x100000 <= course < 0x1FFF000 and 8 <= guest.read(course, "I")[0] <= 2000:
+                return node[6], table[:count]
         task = node[1]
     return None
 
@@ -99,10 +102,19 @@ class Kart:
         self.yaw = yaw
         at = min(range(section - 4, section + 5), key=lambda i: math.dist(c[i % n], position)) % n
         look, i = 250 + 0.35 * v, at
-        for _ in range(n):
-            if math.dist(c[i], position) >= look:
+        for reach in range(1, n):
+            # Aim far ahead, but only while the straight line there stays near the centres in between.
+            j = (at + reach) % n
+            dx, dz = c[j][0] - position[0], c[j][1] - position[1]
+            size = math.hypot(dx, dz)
+            strays = size > 120 and any(
+                abs(dx * (c[(at + k) % n][1] - position[1]) - dz * (c[(at + k) % n][0] - position[0])) > self.o.stray * size
+                for k in range(1, reach))
+            if strays:
                 break
-            i = (i + 1) % n
+            i = j
+            if size >= look:
+                break
         error = math.remainder(math.atan2(c[i][1] - position[1], c[i][0] - position[0]) - yaw, math.tau)
         allowed, gone = self.o.top, 0.0
         for k in range(24):
@@ -114,7 +126,7 @@ class Kart:
                       f"off {math.dist(c[at], position):.0f} err {error:.2f}\n")
         if self.back:
             self.back -= 1
-            return SQUARE, 128 + int(100 * math.copysign(1, error))
+            return 1 << BUTTON["r1"], 128 + int(100 * math.copysign(1, error))
         self.slow = self.slow + 1 if v < 60 else 0
         if self.slow > 120:
             self.slow, self.back = 0, 70
@@ -143,6 +155,19 @@ class Kart:
         return 0
 
 
+def try_buttons(guest, folder):
+    found, start = None, None
+    with open(folder / "buttons.txt", "w", 1) as log:
+        while (frame := guest.frame()) is not None:
+            found, start = found or race(guest), start or frame
+            name = [*BUTTON, "square+down"][(frame - start) // 100 % (len(BUTTON) + 1)]
+            phase, hold = (frame - start) % 100, sum(1 << BUTTON[b] for b in name.split("+"))
+            if found and phase in (0, 90):
+                x, y, z = guest.read(found[1][0] + 0x30, "3f")
+                log.write(f"{frame} {name} at {phase}: pos {x:.0f},{z:.0f} pad {guest.block(PADS, 12).hex()}\n")
+            guest.answer([(hold if name != "start" and 5 <= phase < 90 else 0, 128)])
+
+
 def replay(guest, path):
     rows = [tuple(map(int, line.split())) for line in path.read_text().splitlines()]
     pads, at = [], 0
@@ -159,6 +184,8 @@ def main():
     p.add_argument("--players", type=int, default=1, choices=(1, 2))
     p.add_argument("--grip", type=float, default=450, help="sideways acceleration, course units/s2 (26 units are 1 m)")
     p.add_argument("--top", type=float, default=1200, help="speed limit, course units/s")
+    p.add_argument("--stray", type=float, default=70, help="how far the aimed line may pass from the section centres")
+    p.add_argument("--try-buttons", action="store_true", help="hold each button in turn; log the decoded pad and position")
     p.add_argument("--item", default="l1", help="item button, or several to try in turn; empty: none")
     p.add_argument("--taps", type=int, default=120, help="frames between Cross taps after a finish; 0: none")
     p.add_argument("--second", default="", help="menu presses for pad 2: FRAME:BUTTON:FRAMES,...")
@@ -171,12 +198,15 @@ def main():
     if args.replay:
         replay(guest, args.replay)
         return
+    if args.try_buttons:
+        try_buttons(guest, args.folder)
+        return
     found = course = held = cup = laps = None
-    finished, fresh, grid, karts, seen = None, 0, False, [], {}
+    finished, fresh, grid, began, karts, seen = None, 0, False, -99, [], {}
     with open(args.folder / "inputs.txt", "w") as inputs, open(args.folder / "pilot.txt", "w", 1) as log:
         while (frame := guest.frame()) is not None:
             if args.between:
-                finished, args.between = frame - 300, False
+                finished, args.between, began = frame - 300, False, frame
             pads = [None] if finished is None else [(0, 128)]
             if args.players > 1:
                 pads.append((sum(1 << b for at, b, length in second if at <= frame < at + length), 128))
@@ -200,7 +230,7 @@ def main():
                 racing = status == 2 and not all(state[1][:len(karts)])
                 fresh = fresh + 1 if racing and min(state[0]) >= 0 else 0
                 grid = grid or status == 1
-                if finished is not None and (fresh > 100 or grid and racing):
+                if finished is not None and (fresh > 100 or grid and racing or fresh and frame - began < 30):
                     finished, grid, karts = None, False, [Kart(k, args) for k in range(len(karts))]
                     log.write(f"{frame} new race\n")
                 if finished is None and all(state[1][:len(karts)]):

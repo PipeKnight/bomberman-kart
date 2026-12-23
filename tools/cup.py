@@ -18,7 +18,7 @@ def main():
     p.add_argument("--first", type=int, default=1, help="number of the race the state leads into")
     p.add_argument("--races", type=int, default=1)
     p.add_argument("--start", type=int, required=True, help="frame number of the state")
-    p.add_argument("--length", type=int, default=13700, help="frames per race including results and loading")
+    p.add_argument("--length", type=int, default=14200, help="frames per race including results and loading")
     p.add_argument("--tries", type=int, default=3)
     p.add_argument("--skip", type=int, default=0, help="settings already tried")
     p.add_argument("--good", type=int, default=5, help="points that end the search early")
@@ -30,7 +30,7 @@ def main():
             run, end = f"{args.name}-r{race}-{number}", start + args.length
             subprocess.run([sys.executable, "-B", ROOT / "tools/probe.py", run, "--gs", "vulkan", "--pilot",
                             f"--pilot-arg=--grip={grip}", f"--pilot-arg=--item={item}", "--resume", state, "--frames",
-                            str(end), "--every", "250", "--save", str(end - 10), "--timeout", "420", *(["--pilot-arg=--between"] if race > 1 else [])],
+                            str(end), "--every", "250", "--save", str(end - 10), "--timeout", "480", *(["--pilot-arg=--between"] if race > 1 else [])],
                            stdout=subprocess.DEVNULL)
             folder = ROOT / "local/runs" / run
             cups = re.findall(r"^\d+ cup \d+ races \d+ current (\d+) points \((\d+),.*", (folder / "pilot.txt").read_text(), re.M)
