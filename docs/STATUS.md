@@ -1,5 +1,16 @@
 # Bomberman Kart — development status
 
+## 2026-12-23 · Two-player battle race
+
+A second pad unlocks 2 Players in the menu. Pad 1 chose White, pad 2 Red; both confirmed
+their own kart. Battle race, Joy Park A, six karts, split screen: Red finished 2nd, White
+3rd, and the Result screen shows ([inputs](../tests/battle-race.inputs),
+[captures](../tests/battle-race-vulkan.sha256), one run). L1 uses an item; both players did.
+
+Assignment check from the same grid, software GS, frames 4990–5810: with pad 2 idle its kart
+stays at 2653, −1761 while player 1 covers 24 sections; with pad 1 idle its kart stays at
+2702, −1771 while player 2 covers 27. `tools/pilot.py --players=2 --idle=N` repeats this.
+
 ## 2026-12-23 · A finished Grand Prix race, sound, saves, GPU pictures
 
 Headless Linux runs on the project server. Still not playable: no one has driven it by

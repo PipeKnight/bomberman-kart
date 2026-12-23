@@ -1,22 +1,23 @@
-"""Test driver: finish a race with ordinary pad input, steering along the course's own section centres.
+"""Test driver: finish races with ordinary pad input, steering along the course's own section centres.
 
-Runs beside the game through the PS2_DRIVE hook (patches/test-driver.patch); tools/probe.py --pilot starts it. It
-only reads guest memory. Every input goes to inputs.txt, so the race can be replayed without this program.
+Runs beside the game through the PS2_DRIVE hook (patches/test-driver.patch); tools/probe.py --pilot starts it. It only
+reads guest memory. Until the first race the pads follow --press; after a finish it taps Cross through the result
+screens into the next race. Every input goes to inputs.txt and --replay sends such a file again without reading memory.
 Addresses and offsets come from the debug section of SLES_513.02 (tools/symbols.py --types).
 """
 import argparse
-import json
 import math
 from pathlib import Path
 import struct
 
 TASKS = 0x2A5A90          # TcbHeader; +4 next, +0x18 work
-CROSS, SQUARE = 1 << 14, 1 << 15
+CUP = 0x2C2040            # GpWk
+PADS = 0x2A51C0           # the game's decoded pad per player, 12 bytes each
 RATE = 50
-# Offsets in the player structure, logged on change to explain sounds and route differences.
-WATCH = {"ground": (0xA74, "i"), "damage": (0xABC, "2i"), "item": (0xAC4, "6i"), "shield": (0xAF0, "i"),
-         "immune": (0xB28, "i"), "effects": (0xB50, "11B"), "backfire_limit": (0xB60, "b"),
-         "tyre_sound": (0x17F4, "I"), "tyre_voice": (0x17FC, "I"), "ss_voice": (0x1800, "I"), "draft": (0xA50, "f"), "draft_gain": (0xA58, "f"), "slip": (0x6FC, "4B")}
+BUTTON = {"start": 3, "up": 4, "right": 5, "down": 6, "left": 7, "l2": 8, "r2": 9, "l1": 10, "r1": 11, "triangle": 12, "circle": 13, "cross": 14, "square": 15}
+CROSS, SQUARE = 1 << 14, 1 << 15
+# Offsets in the player structure, logged on change.
+WATCH = {"item": (0xAC4, "6i"), "damage": (0xABC, "2i"), "lap": (0xB34, "i"), "effects": (0xB50, "11B")}
 
 
 class Guest:
@@ -28,13 +29,21 @@ class Guest:
         data = self.replies.read(8)
         return struct.unpack("<Q", data)[0] if len(data) == 8 else None
 
-    def read(self, address, form):
-        size = struct.calcsize("<" + form)
+    def block(self, address, size):
         self.commands.write(b"R" + struct.pack("<II", address, size))
-        return struct.unpack("<" + form, self.replies.read(size))
+        data = self.replies.read(size)
+        if len(data) != size:
+            raise SystemExit("The runner left")
+        return data
 
-    def pad(self, buttons, stick):
-        self.commands.write(b"G" + struct.pack("<HBB", buttons, stick, 0))
+    def read(self, address, form):
+        return struct.unpack("<" + form, self.block(address, struct.calcsize("<" + form)))
+
+    def answer(self, pads):
+        """No pads, or None for the first one: leave it to --press."""
+        if len(pads) > 1:
+            self.commands.write(b"S" + struct.pack("<HBB", *pads[1], 0))
+        self.commands.write(b"G" + struct.pack("<HBB", *pads[0], 0) if pads and pads[0] else b"N")
 
 
 def race(guest):
@@ -42,33 +51,47 @@ def race(guest):
     task, seen = TASKS, set()
     while 0x100000 <= task < 0x1FFFF00 and task not in seen:
         seen.add(task)
-        following, = guest.read(task + 4, "I")
-        work, = guest.read(task + 24, "I")
-        if 0x100000 <= work < 0x1FF0000:
-            players = guest.read(work, "12I")
-            if all(0x100000 <= p < 0x1FFE000 and guest.read(p + 0xA6C, "i")[0] == i for i, p in enumerate(players)):
-                return work, players
-        task = following
+        node = guest.read(task, "7I")
+        if 0x100000 <= node[6] < 0x1FF0000:
+            players = guest.read(node[6], "12I")
+            count = sum(0x100000 <= p < 0x1FFE000 for p in players)
+            if count >= 2 and all(guest.read(p + 0xA6C, "i")[0] == i for i, p in enumerate(players[:count])):
+                return node[6], players[:count]
+        task = node[1]
     return None
 
 
-class Pilot:
-    def __init__(self, centres, grip, top, sign):
-        self.c, self.grip, self.top, self.sign = centres, grip, top, sign
-        self.last = self.yaw = None
-        self.slow = self.back = 0
-        n = len(centres)
-        step = [math.dist(centres[i], centres[(i + 1) % n]) for i in range(n)]
-        self.step = step
+class Course:
+    def __init__(self, guest, address, grip):
+        count, = guest.read(address, "I")
+        if not 8 <= count <= 2000:
+            raise ValueError
+        raw = guest.read(address + 16, f"{count * 36}f")
+        self.key, self.n = (address, count, raw[24], raw[26]), count
+        self.c = c = [(raw[k * 36 + 24], raw[k * 36 + 26]) for k in range(count)]
+        self.step = [math.dist(c[i], c[(i + 1) % count]) for i in range(count)]
         self.limit = []
-        for i in range(n):
-            a, b, c = centres[i - 2], centres[i], centres[(i + 2) % n]
-            turn = abs(math.remainder(math.atan2(c[1] - b[1], c[0] - b[0]) - math.atan2(b[1] - a[1], b[0] - a[0]), math.tau))
-            bend = turn / max(1.0, (math.dist(a, b) + math.dist(b, c)) / 2)
+        for i in range(count):
+            a, b, d = c[i - 2], c[i], c[(i + 2) % count]
+            before, after = math.atan2(b[1] - a[1], b[0] - a[0]), math.atan2(d[1] - b[1], d[0] - b[0])
+            bend = abs(math.remainder(after - before, math.tau)) / max(1.0, (math.dist(a, b) + math.dist(b, d)) / 2)
             self.limit.append(math.sqrt(grip / max(bend, 1e-9)))
 
-    def drive(self, position, forward, section):
-        n, c = len(self.c), self.c
+
+class Kart:
+    """One player: steering state and the search for the item button."""
+
+    def __init__(self, player, options):
+        self.player, self.o = player, options
+        self.last = self.yaw = None
+        self.slow = self.back = self.held = self.press = 0
+        self.tries, self.seen = [b for b in options.item.split(",") if b], None
+
+    def drive(self, frame, data, course, log):
+        position = struct.unpack_from("<f4xf", data, 0x30)
+        forward = struct.unpack_from("<f4xf", data, 0x20)
+        section, = struct.unpack_from("<i", data, 0xA70)
+        n, c = course.n, course.c
         v = math.dist(position, self.last) * RATE if self.last else 0.0
         self.last = position
         yaw = math.atan2(forward[1], forward[0])
@@ -76,92 +99,147 @@ class Pilot:
         self.yaw = yaw
         at = min(range(section - 4, section + 5), key=lambda i: math.dist(c[i % n], position)) % n
         look, i = 250 + 0.35 * v, at
-        while math.dist(c[i], position) < look:
+        for _ in range(n):
+            if math.dist(c[i], position) >= look:
+                break
             i = (i + 1) % n
         error = math.remainder(math.atan2(c[i][1] - position[1], c[i][0] - position[0]) - yaw, math.tau)
-        allowed, gone = self.top, 0.0
+        allowed, gone = self.o.top, 0.0
         for k in range(24):
             j = (at + k) % n
-            allowed = min(allowed, math.sqrt(self.limit[j] ** 2 + 2 * 0.7 * self.grip * gone))
-            gone += self.step[j]
-        off = math.dist(c[at], position)
+            allowed = min(allowed, math.sqrt(course.limit[j] ** 2 + 1.4 * self.o.grip * gone))
+            gone += course.step[j]
+        if frame % 200 == 0:
+            log.write(f"{frame} P{self.player + 1} pos {position[0]:.0f},{position[1]:.0f} sec {section} v {v:.0f} "
+                      f"off {math.dist(c[at], position):.0f} err {error:.2f}\n")
         if self.back:
             self.back -= 1
-            return SQUARE, 128 - int(100 * math.copysign(1, error) * self.sign), v, off, error
+            return SQUARE, 128 + int(100 * math.copysign(1, error))
         self.slow = self.slow + 1 if v < 60 else 0
         if self.slow > 120:
             self.slow, self.back = 0, 70
         steer = max(-1.0, min(1.0, 2.2 * error - 5.0 * rate))
-        stick = max(0, min(255, int(128 + 127 * steer * self.sign)))
+        stick = max(0, min(255, int(128 - 127 * steer)))
         buttons = SQUARE if v > allowed * 1.15 else CROSS if v < allowed else 0
-        return buttons, stick, v, off, error
+        return buttons | self.items(frame, data, log), stick
+
+    def items(self, frame, data, log):
+        """Hold an item for 1.5 s, then press the item button; try the candidates until one uses the item up."""
+        if not self.tries:
+            return 0
+        item = struct.unpack_from("<i", data, 0xAC4)[0]
+        if self.press:
+            self.press -= 1
+            return 1 << BUTTON[self.tries[0]] if self.press > 45 else 0
+        if self.seen is not None:
+            if item != self.seen:
+                log.write(f"{frame} P{self.player + 1} used item {self.seen} with {self.tries[0]}\n")
+            elif len(self.tries) > 1:
+                self.tries.append(self.tries.pop(0))
+            self.seen, self.held = None, 0
+        self.held = self.held + 1 if item else 0
+        if self.held > 75:
+            self.seen, self.press = item, 50
+        return 0
+
+
+def replay(guest, path):
+    rows = [tuple(map(int, line.split())) for line in path.read_text().splitlines()]
+    pads, at = [], 0
+    while (frame := guest.frame()) is not None:
+        while at < len(rows) and rows[at][0] <= frame:
+            r = rows[at][1:]
+            pads, at = [r[k:k + 2] if r[k] >= 0 else None for k in range(0, len(r), 2)], at + 1
+        guest.answer(pads)
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("folder", type=Path)
+    p.add_argument("--players", type=int, default=1, choices=(1, 2))
     p.add_argument("--grip", type=float, default=450, help="sideways acceleration, course units/s2 (26 units are 1 m)")
     p.add_argument("--top", type=float, default=1200, help="speed limit, course units/s")
-    p.add_argument("--sign", type=float, default=-1, help="stick direction, -1 as measured; 0 measures it again")
-    p.add_argument("--stop", type=int, default=0, help="stop driving at this frame; after the finish it taps Cross every 4 s")
+    p.add_argument("--item", default="l1", help="item button, or several to try in turn; empty: none")
+    p.add_argument("--taps", type=int, default=120, help="frames between Cross taps after a finish; 0: none")
+    p.add_argument("--second", default="", help="menu presses for pad 2: FRAME:BUTTON:FRAMES,...")
+    p.add_argument("--idle", type=int, default=0, help="leave this player's pad untouched, to test the assignment")
+    p.add_argument("--between", action="store_true", help="the state lies between races: tap into the next one")
+    p.add_argument("--replay", type=Path)
     args = p.parse_args()
-    guest, pilot, found, held, tried = Guest(args.folder), None, None, None, None
-    done, previous, events = None, None, None
+    second = [(int(a), BUTTON[b], int(c)) for a, b, c in (x.split(":") for x in args.second.split(",") if x)]
+    guest = Guest(args.folder)
+    if args.replay:
+        replay(guest, args.replay)
+        return
+    found = course = held = cup = laps = None
+    finished, fresh, grid, karts, seen = None, 0, False, [], {}
     with open(args.folder / "inputs.txt", "w") as inputs, open(args.folder / "pilot.txt", "w", 1) as log:
         while (frame := guest.frame()) is not None:
-            buttons, stick = 0, 128
-            if not found and frame % 10 == 0:
-                found = race(guest)
-                if found:
-                    work, players = found
-                    course, = guest.read(work + 0x154, "I")
-                    count, = guest.read(course, "I")
-                    raw = guest.read(course + 16, f"{count * 36}f")
-                    centres = [(raw[k * 36 + 24], raw[k * 36 + 26]) for k in range(count)]
-                    pilot = Pilot(centres, args.grip, args.top, args.sign)
-                    log.write(f"{frame} race found, {count} sections\n")
-            if found and not done:
-                me = players[0]
-                x, y, z = guest.read(me + 0x30, "3f")
-                fx, _, fz = guest.read(me + 0x20, "3f")
-                section, = guest.read(me + 0xA70, "i")
-                buttons, stick, v, off, error = pilot.drive((x, z), (fx, fz), section)
-                if not pilot.sign:  # measure which way the stick turns the kart
-                    if tried is None and v > 150:
-                        tried = frame, pilot.yaw
-                    buttons, stick = CROSS, 128 if tried is None else 190
-                    if tried and frame - tried[0] >= 20:
-                        pilot.sign = math.copysign(1, math.remainder(pilot.yaw - tried[1], math.tau))
-                        log.write(f"{frame} stick sign {pilot.sign} turned {pilot.yaw - tried[1]:.3f}\n")
-                laps = [guest.read(work + 0x30 + 24 * k + 8, "i")[0] for k in range(12)]
-                flags = [guest.read(work + 0x30 + 24 * k + 16, "h")[0] for k in range(12)]
-                status, timer = guest.read(work + 0xFA70, "2i")
-                state = laps, flags, status
-                if state != previous:
-                    log.write(f"{frame} laps {laps} flags {flags} status {status} timer {timer}\n")
-                    previous = state
-                extra = {name: guest.read(me + offset, form) for name, (offset, form) in WATCH.items()}
-                if changed := {k: v for k, v in extra.items() if not events or events[k] != v}:
-                    log.write(f"{frame} event {changed}\n")
-                events = extra
-                if frame % 100 == 0:
-                    log.write(f"{frame} pos {x:.0f},{y:.0f},{z:.0f} sec {section} v {v:.0f} off {off:.0f} "
-                              f"err {error:.2f} stick {stick} buttons {buttons:04x} lap {laps[0]}\n")
-                if laps[0] >= 3 or args.stop and frame >= args.stop:
-                    done = frame
-                    log.write(f"{frame} player finished with laps {laps}\n")
-            elif done:
-                laps = [guest.read(work + 0x30 + 24 * k + 8, "i")[0] for k in range(12)]
-                state = laps, guest.read(work + 0xFA50, "i")[0], guest.read(work + 0xFA70, "i")[0]
-                if state != previous:
-                    log.write(f"{frame} laps {laps} result_end {state[1]} status {state[2]}\n")
-                    previous = state
-            if done and frame - done >= 500 and (frame - done) % 200 < 5:
-                buttons = CROSS
-            guest.pad(buttons, stick)
-            if (buttons, stick) != held:
-                held = buttons, stick
-                inputs.write(f"{frame} {buttons} {stick}\n")
+            if args.between:
+                finished, args.between = frame - 300, False
+            pads = [None] if finished is None else [(0, 128)]
+            if args.players > 1:
+                pads.append((sum(1 << b for at, b, length in second if at <= frame < at + length), 128))
+            if not found and frame % 10 == 0 and (found := race(guest)):
+                course = None
+                karts = [Kart(k, args) for k in range(min(args.players, len(found[1])))]
+                log.write(f"{frame} race found: {len(found[1])} karts\n")
+            if found:
+                work, players = found
+                area = guest.block(work, 0x158)
+                if struct.unpack_from(f"<{len(players)}I", area) != players:
+                    log.write(f"{frame} race left\n")
+                    found = None
+            if found:
+                status, = guest.read(work + 0xFA70, "i")
+                infos = [struct.unpack_from("<iih", area, 0x38 + 24 * k) for k in range(len(players))]
+                state = [i[0] for i in infos], [i[2] for i in infos], status
+                if state != laps:
+                    log.write(f"{frame} laps {state[0]} finished {state[1]} status {status}\n")
+                    laps = state
+                racing = status == 2 and not all(state[1][:len(karts)])
+                fresh = fresh + 1 if racing and min(state[0]) >= 0 else 0
+                grid = grid or status == 1
+                if finished is not None and (fresh > 100 or grid and racing):
+                    finished, grid, karts = None, False, [Kart(k, args) for k in range(len(karts))]
+                    log.write(f"{frame} new race\n")
+                if finished is None and all(state[1][:len(karts)]):
+                    finished, grid = frame, False
+                    log.write(f"{frame} finished\n")
+                if finished is None and status == 2:
+                    if course is None or frame % 100 == 0:
+                        address = struct.unpack_from("<I", area, 0x154)[0]
+                        head = address, *guest.read(address, "I"), *guest.read(address + 16 + 96, "f4xf")
+                        if course is None or head != course.key:
+                            course = Course(guest, address, args.grip)
+                            log.write(f"{frame} course with {course.n} sections\n")
+                    pads = []
+                    for kart in karts:
+                        data = guest.block(players[kart.player], 0xB68)
+                        sent = kart.drive(frame, data, course, log) if not state[1][kart.player] else (0, 128)
+                        pads.append((0, 128) if args.idle == kart.player + 1 else sent)
+                        now = {k: struct.unpack_from("<" + form, data, at) for k, (at, form) in WATCH.items()}
+                        change = {k: v for k, v in now.items() if seen.get((kart.player, k)) != v}
+                        if change:
+                            log.write(f"{frame} P{kart.player + 1} {change}\n")
+                            seen.update({(kart.player, k): v for k, v in change.items()})
+                    if len(karts) > 1 and frame % 200 == 0:
+                        decoded = guest.block(PADS, 24)
+                        log.write(f"{frame} sent {pads} decoded P1 {decoded[:12].hex()} P2 {decoded[12:].hex()}\n")
+            if finished is not None and args.taps and (frame - finished) % args.taps < 5 and frame - finished > 300:
+                pads = [(CROSS, 128)] + pads[1:]
+            if frame % 25 == 0:
+                g = guest.block(CUP, 0x1B0)
+                now = (*struct.unpack_from("<2i", g), struct.unpack_from("<i", g, 0x88)[0],
+                       struct.unpack_from("<12i", g, 0x8C), struct.unpack_from("<i", g, 0x1AC)[0], g[0xF5])
+                if now != cup:
+                    log.write(f"{frame} cup {now[0]} races {now[1]} current {now[2]} points {now[3]} ranking {now[4]} "
+                              f"end {now[5]}\n")
+                    cup = now
+            guest.answer(pads)
+            if pads != held:
+                held = list(pads)
+                inputs.write(" ".join(map(str, (frame, *(v for pad in pads for v in pad or (-1, 128))))) + "\n")
 
 
 if __name__ == "__main__":
