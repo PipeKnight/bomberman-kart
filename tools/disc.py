@@ -1,0 +1,121 @@
+"""Identify a Bomberman Kart disc image and prepare a 2048-byte-sector copy and its boot program.
+
+CD images can hold raw 2352-byte sectors. The runtime reads plain 2048-byte sectors, so a raw
+image is converted once; a plain image is used where it is."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import struct
+
+# Serial of each known edition -> video option for the runner.
+EDITIONS = {"SLES-51302": "--pal"}
+# (stride, user data offset) in the order they are tried.
+LAYOUTS = ((2048, 0), (2352, 24), (2352, 16), (2336, 8), (2448, 24))
+
+
+class Disc:
+    def __init__(self, path):
+        self.file = Path(path).open("rb")
+        self.size = Path(path).stat().st_size
+        for self.stride, self.offset in LAYOUTS:
+            if self.sector(16)[:6] == b"\x01CD001":
+                break
+        else:
+            raise ValueError("No ISO 9660 volume in any known sector layout")
+        self.volume = self.sector(16)
+        self.blocks = struct.unpack_from("<I", self.volume, 80)[0]
+        lba, size = struct.unpack_from("<I4xI", self.volume, 156 + 2)
+        self.files = {}
+        self.walk(lba, size, "", 0)
+
+    def sector(self, lba):
+        self.file.seek(lba * self.stride + self.offset)
+        return self.file.read(2048)
+
+    def read(self, lba, size):
+        data = b"".join(self.sector(lba + i) for i in range((size + 2047) // 2048))
+        if len(data) < size:
+            raise ValueError(f"Image truncated at sector {lba}")
+        return data[:size]
+
+    def walk(self, lba, size, prefix, depth):
+        if depth > 8:
+            raise ValueError("Directory loop")
+        data = self.read(lba, size)
+        for base in range(0, size, 2048):
+            pos = base
+            while pos < min(base + 2048, size) and data[pos]:
+                length = data[pos]
+                start, extent = struct.unpack_from("<I4xI", data, pos + 2)
+                flags, n = data[pos + 25], data[pos + 32]
+                name = data[pos + 33:pos + 33 + n]
+                if name not in (b"\0", b"\1"):
+                    text = prefix + name.decode("ascii", "replace").split(";")[0].upper()
+                    if flags & 2:
+                        self.walk(start, extent, text + "/", depth + 1)
+                    else:
+                        self.files[text] = (start, extent)
+                pos += length
+
+    def file_data(self, name):
+        return self.read(*self.files[name])
+
+
+def identify(disc):
+    if "SYSTEM.CNF" not in disc.files:
+        raise ValueError("No SYSTEM.CNF: not a PlayStation 2 game disc")
+    cnf = disc.file_data("SYSTEM.CNF").decode("ascii", "replace")
+    boot = re.search(r"^\s*BOOT2\s*=\s*cdrom0:\\?([^;\s]+)", cnf, re.M | re.I)
+    if not boot:
+        raise ValueError("SYSTEM.CNF has no BOOT2 program")
+    program = boot[1].replace("\\", "/").upper()
+    serial = re.fullmatch(r"([A-Z]{4})_(\d{3})\.(\d{2})", program)
+    serial = "-".join((serial[1], serial[2] + serial[3])) if serial else None
+    if serial not in EDITIONS:
+        raise ValueError(f"Expected Bomberman Kart {', '.join(EDITIONS)}; found {serial or program}")
+    elf = disc.file_data(program)
+    if elf[:4] != b"\x7fELF":
+        raise ValueError(f"{program} is not an ELF program")
+    fields = {k.upper(): v for k, v in re.findall(r"^\s*(\w+)\s*=\s*(\S+)", cnf, re.M)}
+    return serial, program, elf, fields
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("image", type=Path)
+    p.add_argument("game", type=Path, nargs="?", help="output directory; only identify when omitted")
+    args = p.parse_args()
+    disc = Disc(args.image)
+    try:
+        serial, program, elf, fields = identify(disc)
+    except ValueError as error:
+        raise SystemExit(f"Bomberman Kart: {error}")
+    info = {"serial": serial, "program": program, "video": EDITIONS[serial],
+            "system_cnf": fields, "elf_sha256": hashlib.sha256(elf).hexdigest(), "elf_size": len(elf),
+            "sector_layout": [disc.stride, disc.offset], "volume_sectors": disc.blocks,
+            "image_sectors": disc.size / disc.stride, "files": len(disc.files)}
+    if args.game:
+        args.game.mkdir(parents=True, exist_ok=True)
+        (args.game / program).write_bytes(elf)
+        image = args.image.resolve()
+        if disc.stride != 2048:
+            image = args.game / "disc.iso"
+            tmp = args.game / "disc.part"
+            with tmp.open("wb") as out:
+                for lba in range(disc.blocks):
+                    data = disc.sector(lba)
+                    if len(data) != 2048:
+                        raise SystemExit(f"Image truncated at sector {lba} of {disc.blocks}")
+                    out.write(data)
+            tmp.replace(image)
+        info["image"] = str(image)
+        (args.game / "disc.json").write_text(json.dumps(info, indent=2) + "\n")
+        (args.game / "files.txt").write_text("".join(
+            f"{lba:8} {size:10} {name}\n" for name, (lba, size) in sorted(disc.files.items(), key=lambda f: f[1])))
+    print(json.dumps(info, indent=2))
+
+
+if __name__ == "__main__":
+    main()
