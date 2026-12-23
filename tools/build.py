@@ -18,6 +18,19 @@ def run(*command):
     subprocess.run([str(c) for c in command], check=True)
 
 
+def sync(source, target):
+    """Make target equal to source, rewriting only files whose contents differ, so Ninja rebuilds exactly those."""
+    wanted = {f.relative_to(source) for f in source.rglob("*") if f.is_file()}
+    for name in wanted:
+        old = target / name
+        if not old.is_file() or old.read_bytes() != (source / name).read_bytes():
+            old.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(source / name, old)  # new modification time
+    for old in [f for f in target.rglob("*") if f.is_file()]:
+        if old.relative_to(target) not in wanted:
+            old.unlink()
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--work", type=Path, default=ROOT / "local")
@@ -27,13 +40,18 @@ def main():
     p.add_argument("--entries", type=Path, help="extra entry points, one hexadecimal address per line")
     args = p.parse_args()
     work, game = args.work.resolve(), args.work.resolve() / "game"
-    src = work / ("src-" + backend.revision()[:12])
-    backend.prepare(src, args.downloads.resolve())
+    prepared = work / ("src-" + backend.revision()[:12])
+    backend.prepare(prepared, args.downloads.resolve())
+    src = work / "src"
+    sync(prepared, src)
     build = work / "build"
     compiler = os.environ.get("CXX", "clang++")
     configure = ["cmake", "-S", src, "-B", build, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
                  f"-DCMAKE_CXX_COMPILER={compiler}", "-DCMAKE_CXX_FLAGS=-ffp-contract=off"]
     make = ["cmake", "--build", build, "-j", args.jobs, "--target"]
+    cache = build / "CMakeCache.txt"
+    if cache.exists() and f"CMAKE_HOME_DIRECTORY:INTERNAL={src}\n" not in cache.read_text():
+        shutil.rmtree(build)  # configured for another source directory
     if not (build / "build.ninja").exists():
         run(*configure, "-DPS2_GENERATED=")
     run(*make, "eerecomp")

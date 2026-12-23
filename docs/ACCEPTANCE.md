@@ -8,14 +8,16 @@ Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence
 - [x] Boot program translated; coverage, rejected seeds and unsupported instructions recorded
 - [x] First visible picture
 - [x] Title screen or menu, with hashed deterministic captures
-- [x] First drivable event (started, not finished)
+- [x] First drivable event 
 
 ## Later
 
-- [ ] Finished Grand Prix race, with results
-- [ ] Save, full exit and reload
+- [x] Finished Grand Prix race, with results (scripted pad input, Linux, headless)
+- [x] Save, full exit and reload (options and language)
+- [ ] Save and reload a race record; Auto Save
 - [ ] Time trial and battle race
 - [ ] Second controller; assignments kept in classic Bomberman mode
-- [ ] Sound, music and movies checked
+- [ ] Sound, music and movies checked by ear and against a console
+- [ ] Finished race on Windows in a window, driven by hand
 - [ ] Windows, Linux and macOS packages; Easy Setup
 - [ ] RecompLauncher: at least 5 of 6 features on the published card

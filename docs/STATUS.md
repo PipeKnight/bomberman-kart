@@ -1,6 +1,55 @@
 # Bomberman Kart — development status
 
-## 2026-12-23 · First milestone: the race starts, no race finished
+## 2026-12-23 · A finished Grand Prix race, sound, saves, GPU pictures
+
+Headless Linux runs on the project server. Still not playable: no one has driven it by
+hand, and no window, real controller or Windows build has been tried.
+
+**Race.** White, Light Kart, White Bomber cup, Joy Park A, no qualifying. From 12th on the
+grid the kart finished three laps in 3rd at 3'44"41, and the Result screen lists all karts
+(winner 3'38"19). After it the game began loading the next race; I stopped there. GO to the
+finish took 11,179 refreshes, 223.6 s at 50 Hz, consistent with the displayed time.
+
+`tools/pilot.py` drove, through [test-driver.patch](../patches/test-driver.patch) from my
+Enthusia port. It reads the kart and the course's 228 section centres from guest memory,
+writes nothing there and answers with pad input only
+([recorded](../tests/grand-prix-race.inputs)). It started from a saved state at frame 5190,
+just after GO. It used no items.
+
+Two complete Vulkan runs (frames 5190–17500) agree in all
+[50 captures](../tests/grand-prix-race-vulkan.sha256), the inputs and the whole sound file.
+
+**Sound.** The sound chip's output for that run, 246 s at 48 kHz stereo (SHA-256
+`e3e6d6a6540eebbd7a332a90386122fb0256dc484ea95721837f02afa5a2fbcb`): never silent for a measurable
+stretch in the race, level steady, at most 231 clipped samples in any 10 s. Engine pitch and
+music show in the spectrogram. I have not listened to it, and no real console was compared.
+
+Loud blocks of up to 8 s at 2–5 kHz looked like a stuck voice. They are the game's own
+slipstream sound (`SsSeSet`, sound 17): the block at 12.6–19.8 s starts and ends with the
+game's slipstream value `ArSS`, and the game keys it off. The same sound also restarts every
+40 ms for 1–2 s at the edge of the slipstream, where `ArSS` alternates each frame. The older
+key-on timing (`PS2_SPU2_KON_LATE=1`) gives the same key-ons. Whether a console alternates
+there too is unknown.
+
+**Memory card.** On a blank card the game reports no data, offers to format, formats and
+saves from Option → Memory Card. A new process with that card reports a successful load,
+skips the language selection and keeps Screen: Wide, which I had changed before saving; the
+card saved without that change still shows Normal. Race records and Auto Save are untested.
+
+**GPU against software.** Six frames of lap 3 (14050–14300), same state and inputs, Vulkan
+on an RTX 4000 SFF Ada against the software GS at 1×: 99.33–99.38% of colour values equal,
+mean difference 0.05 of 255, largest 8 in five frames and 48 in one (0.002% of values over
+8). `tools/compare.py` repeats this.
+
+**Open.** Items, later cup races and the cup result; time attack, battle, second
+controller, classic Bomberman mode; the picture in Wide mode; one cold boot through a whole
+race; other GPUs; real-time speed. The interpreted software path is slow in races, so use
+`--gs vulkan` or `--vu compile`.
+
+**Next.** Build for Windows and drive a race in a window, then a battle race with a second
+controller.
+
+## 2026-12-23 · First milestone: the race starts
 
 Headless Linux runner on the project server: software GS, interpreted VU1, no memory
 card, scripted controller input. Not playable: nobody has driven it by hand.
@@ -64,11 +113,6 @@ segments were run once.
 - Speed: the server is shared, so no timing was taken
 
 The four segments were run from saved states, not as one cold boot.
-
-### Next
-
-Drive three laps of Joy Park A with scripted steering, using the named player and course
-functions to read position and direction, then record the finish and results.
 
 ### Other project
 

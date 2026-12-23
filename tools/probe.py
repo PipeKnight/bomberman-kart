@@ -5,7 +5,9 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -24,6 +26,12 @@ def main():
     p.add_argument("--set", action="append", default=[], metavar="PS2_NAME=VALUE")
     p.add_argument("--reference", type=Path, help="SHA-256 list every capture must match")
     p.add_argument("--timeout", type=int, default=3600)
+    p.add_argument("--runner", type=Path, help="default: build/ps2run")
+    p.add_argument("--gs", choices=("cpu", "vulkan"), default="cpu")
+    p.add_argument("--vu", choices=("interpret", "compile"), help="default: compile with vulkan, else interpret")
+    p.add_argument("--sound", action="store_true", help="save the sound chip output as chip.wav")
+    p.add_argument("--pilot", action="store_true", help="let tools/pilot.py drive")
+    p.add_argument("--pilot-arg", action="append", default=[], help="option for tools/pilot.py, as --name=value")
     p.add_argument("rest", nargs="*", help="extra runner options after --")
     args = p.parse_args()
     work = args.work.resolve()
@@ -35,7 +43,7 @@ def main():
     if args.route:
         presses += [line.split("#")[0].strip() for line in args.route.read_text().splitlines()
                     if line.split("#")[0].strip()]
-    command = [work / "build/ps2run", game / info["program"], "--disc", info["image"], info["video"],
+    command = [args.runner.resolve() if args.runner else work / "build/ps2run", game / info["program"], "--disc", info["image"], info["video"],
                "--game-dir", out, "--quick-dir", out, "--no-record", "--misses", out / "misses.txt",
                "--frames", args.frames, "--frames-dir", out, "--frame-every", args.every]
     for press in presses:
@@ -48,14 +56,37 @@ def main():
         command += ["--memcard", args.card.resolve()]
     command += args.rest
     env = {k: v for k, v in os.environ.items() if not k.startswith("PS2_")}
-    env.update(PS2_GS="cpu", PS2_VU_INTERPRET="1", PS2_EE_LIVE="0", SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
+    env.update(PS2_EE_LIVE="0", PS2_NO_LOG_COPY="1", SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
+    if args.gs == "cpu":
+        env["PS2_GS"] = "cpu"
+    else:
+        env["PS2_GPU_BACKEND"] = "vulkan"
+    if (args.vu or ("interpret" if args.gs == "cpu" else "compile")) == "interpret":
+        env["PS2_VU_INTERPRET"] = "1"
+    else:
+        (work / "vu").mkdir(exist_ok=True)
+        env.update(PS2_VU_LIVE=str(work / "vu"), PS2_VU_LIVE_DRAIN="1", PS2_VU_LIVE_JOBS="2",
+                   PS2_VU_CXX=shutil.which(os.environ.get("CXX", "clang++")))
+    if args.sound:
+        env["PS2_DUMP_AUDIO"] = str(out / "chip.wav")
     env.update(item.split("=", 1) for item in args.set)
+    pilot = None
+    if args.pilot:
+        for name in ("commands", "replies"):
+            os.mkfifo(out / name)
+        env["PS2_DRIVE"] = f"{out / 'commands'},{out / 'replies'}"
+        pilot = subprocess.Popen([sys.executable, "-B", ROOT / "tools/pilot.py", out, *args.pilot_arg])
     with (out / "boot.log").open("wb") as log:
         try:
             code = subprocess.run([str(c) for c in command], env=env, stdout=log, stderr=subprocess.STDOUT,
                                   timeout=args.timeout).returncode
         except subprocess.TimeoutExpired:
             code = "timeout"
+    if pilot:
+        try:
+            pilot.wait(10)
+        except subprocess.TimeoutExpired:
+            pilot.kill()
     text = (out / "boot.log").read_bytes()
     stop = re.search(rb"\[ee\] stopped after (\d+) frames, (\d+) cycles: ([^\r\n]+)", text)
     hashes, shown = [], []
