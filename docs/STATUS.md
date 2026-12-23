@@ -1,5 +1,17 @@
 # Bomberman Kart — development status
 
+## 2026-12-23 · Time Attack record kept after a restart
+
+Time Attack, Joy Park A, three laps with pad input only, software GS
+([inputs](../tests/time-attack.inputs)). The game entered the best lap, 1'12"18, as 1st
+after the name entry. Quit, then Option → Memory Card → Save, confirming the overwrite. A
+new process with that card shows name and time under Ranking
+([captures](../tests/ranking-restart-software.sha256)).
+
+Control: the game's own offer after the race saves only the ghost. A new process with the
+card from that moment shows an empty ranking, so players must also use Save or Auto Save.
+Open: Auto Save, loading the ghost, records of the other modes.
+
 ## 2026-12-23 · White Bomber cup finished
 
 Four races with pad input only, White in the Light Kart. The cup total is 21 points, 3rd

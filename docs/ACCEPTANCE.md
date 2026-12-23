@@ -15,10 +15,11 @@ Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence
 - [x] Finished Grand Prix race, with results (scripted pad input, Linux, headless)
 - [x] Save, full exit and reload (options and language)
 - [x] Whole Grand Prix cup with total result and podium; items used
-- [ ] Save and reload a race record; Auto Save
+- [x] Save and reload a Time Attack record
+- [ ] Auto Save; load a saved ghost
 - [x] Two-player battle race; each pad moves its own kart
 - [x] Wide mode in menus and at the race start (software, viewed at 16:9)
-- [ ] Time trial
+- [x] Time Attack race with name entry
 - [ ] Controller assignments kept in classic Bomberman mode
 - [ ] Sound, music and movies checked by ear and against a console
 - [ ] Finished race on Windows in a window, driven by hand
