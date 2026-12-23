@@ -16,6 +16,7 @@ Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence
 - [x] Save, full exit and reload (options and language)
 - [ ] Save and reload a race record; Auto Save
 - [x] Two-player battle race; each pad moves its own kart
+- [x] Wide mode in menus and at the race start (software, viewed at 16:9)
 - [ ] Time trial
 - [ ] Controller assignments kept in classic Bomberman mode
 - [ ] Sound, music and movies checked by ear and against a console

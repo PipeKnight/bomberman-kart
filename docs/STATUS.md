@@ -1,5 +1,16 @@
 # Bomberman Kart — development status
 
+## 2026-12-23 · Wide mode
+
+Cold boot with a card that has Screen: Wide saved, software GS, no saved state, through the
+menus to the race start (frames 0–5700,
+[captures](../tests/wide-race-start-software.sha256)). The raw picture stays 640×512 and
+is squeezed for a 16:9 display. Shown at 16:9, karts, scenery and the 3D kart in the menu
+keep the proportions of Normal at 4:3, and the race shows more at both sides. HUD, menu
+text and course maps are drawn as in Normal, so 16:9 stretches them by a third. I saw no
+missing or cut-off parts. Open: turns, tunnel and split screen in Wide; telling the
+player's window to use 16:9 when the game's own option is on.
+
 ## 2026-12-23 · Two-player battle race
 
 A second pad unlocks 2 Players in the menu. Pad 1 chose White, pad 2 Red; both confirmed
