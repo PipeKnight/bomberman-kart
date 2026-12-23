@@ -1,5 +1,26 @@
 # Bomberman Kart — development status
 
+## 2026-12-23 · Held buttons after loading a state
+
+[load-pads.patch](../patches/load-pads.patch) fixes a shared runtime defect. A saved state
+includes the pads as the game sees them. After loading, only changes reached the game, so a
+button held at the save and no longer pressed stayed down until the next change. Runs that
+record input were not affected; `--no-record` runs were. The patch passes on the host's pads
+at the first frame after a load.
+
+Proof, software GS, state at frame 5190 saved while Cross was held, then nothing pressed,
+compared with an unbroken run that releases Cross at 5191 (pictures every 10 frames from
+5200 to 5400, state at 5390):
+
+| Runner | Equal pictures | Final state |
+| --- | --- | --- |
+| Before | 0 of 21 | differs |
+| With the patch | 21 of 21 | identical |
+
+With the buttons right, resuming a state and running through are the same to the last byte
+of the final state. The first line of `grand-prix-race.inputs` was wrong for this reason (it
+said nothing was pressed for frames 5191–5199, while the game still saw Cross) and is corrected.
+
 ## 2026-12-23 · Time Attack record kept after a restart
 
 Time Attack, Joy Park A, three laps with pad input only, software GS
