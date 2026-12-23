@@ -1,0 +1,19 @@
+# Cold boot without a memory card to the first Grand Prix race. FRAME:BUTTON:FRAMES
+1020:cross:6    # English
+1500:start:6    # ignored at the no-card prompt, kept because the states were recorded with it
+1700:start:6
+1900:start:6
+2020:left:5     # Continue without a card: Yes
+2060:cross:5
+2550:start:5    # skips the attract sequence
+2900:start:5    # title
+3100:cross:5    # Kart World
+3300:cross:5    # 1 Player
+3500:cross:5    # Grand Prix
+3760:cross:5    # White
+3900:cross:5    # Light Kart
+4050:cross:5    # confirm; White Bomber cup follows
+4200:cross:5    # no qualifying race
+4350:cross:5
+4500:cross:5
+4700:cross:500  # accelerate; GO appears at the 4850 capture

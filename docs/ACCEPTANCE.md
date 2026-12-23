@@ -4,11 +4,11 @@ Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence
 
 ## First milestone
 
-- [ ] Disc identified by contents; layout, boot program and modules recorded
-- [ ] Boot program translated; coverage, rejected seeds and unsupported instructions recorded
-- [ ] First visible picture
-- [ ] Title screen or menu, with hashed deterministic captures
-- [ ] First drivable event
+- [x] Disc identified by contents; layout, boot program and modules recorded
+- [x] Boot program translated; coverage, rejected seeds and unsupported instructions recorded
+- [x] First visible picture
+- [x] Title screen or menu, with hashed deterministic captures
+- [x] First drivable event (started, not finished)
 
 ## Later
 
