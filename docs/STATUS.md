@@ -1,5 +1,30 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · Speed patches and exact lines
+
+Thirteen more patches joined the stack. Seven are speed patches from the upstream runtime (`upstream-*`; each file names
+its author and commit). The others: a table that finds shared texture decodes, vector data read in place, arguments
+for IOP threads, one more way to choose the processor level, vector kicks one instruction later
+([vu-xgkick-delay.patch](../patches/vu-xgkick-delay.patch), which replaces `vu-kick-store.patch`), and
+[exact-lines.patch](../patches/exact-lines.patch) from the Racing Battle port, which makes lines the same in software
+and on the graphics card.
+
+`upstream-decode-rows` and `decode-index` change the same loop.
+[The version here](../patches/upstream-decode-rows.patch) works with both.
+
+Before (`ca0b1375`) and after (`0baefd69`), two recorded races:
+
+| Race | Software GS | Graphics card |
+| --- | --- | --- |
+| Grand Prix, from frame 5190 | 44 pictures to frame 9500 | 26 pictures to frame 5700 |
+| Four-player Battle Race, from frame 4990 | 21 pictures to frame 7000 | 21 pictures to frame 5400 |
+
+All pictures and final states are identical, in software also the sound and the cycle counts. The tests for lines,
+texture decodes, drawing set-ups, tile lists and pads pass. How much speed the patches bring here is not measured yet.
+
+The package check now also refuses a Windows program that holds compressed files or lacks its version details.
+That part has not run on a finished package yet.
+
 ## 2026-12-24 · Pedals on the triggers
 
 The game does react to pressure, but not evenly. `plPadInterrupt` makes steps of 8 out of the pressures 8 to 135. The

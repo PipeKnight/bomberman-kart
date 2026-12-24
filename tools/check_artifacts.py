@@ -1,8 +1,10 @@
 """Compare the packages of one Actions run: right files, right sums, the same inputs on all three systems, and nothing else inside."""
 import argparse
+import collections
 import hashlib
 import io
 import json
+import math
 from pathlib import Path
 import sys
 import tarfile
@@ -48,6 +50,14 @@ def main():
     with zipfile.ZipFile(setup) as archive:
         need(sorted(archive.namelist()) == sorted((exe.name, PROFILE.name)) and archive.read(exe.name) == exe.read_bytes()
              and text(PROFILE) == archive.read(PROFILE.name).replace(b"\r\n", b"\n"), "Easy Setup differs from the program or the profile")
+    # Virus scanners distrust programs that carry a large compressed block. The files inside must stay readable for them.
+    data = exe.read_bytes()
+    with zipfile.ZipFile(exe) as archive, zipfile.ZipFile(io.BytesIO(archive.read("runtime.zip"))) as inner:
+        need(all(f.compress_type == zipfile.ZIP_STORED for f in (*archive.infolist(), *inner.infolist())), "The program holds compressed files")
+    entropy = -sum(n / len(data) * math.log2(n / len(data)) for n in collections.Counter(data).values())
+    need(entropy < 6.5, f"The program looks packed: entropy {entropy:.2f} of 8")
+    need(all(t.encode("utf-16-le") in data for t in ("CompanyName", "PipeKnight", "FileDescription", "LegalCopyright", VERSION)), "Version details are missing")
+    print(f"{exe.name}: {len(data)} bytes, nothing compressed inside, entropy {entropy:.2f} of 8, version details present")
     parts = {}
     with zipfile.ZipFile(exe) as archive:
         parts["Windows"] = {n: archive.read(n) for n in archive.namelist() if not n.endswith("/")}
