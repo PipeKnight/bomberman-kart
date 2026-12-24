@@ -136,6 +136,7 @@ def main():
     p.add_argument("--confirm", type=int, default=0, help="from this frame tap Cross on pad 1 until the match starts")
     p.add_argument("--losers", default="", help="play: who stays on an own bomb in each round, e.g. 2,1,2,1,2")
     p.add_argument("--bomb", default="", help="bomb button; empty: find it in the first round")
+    p.add_argument("--one-pad", action="store_true", help="never report a second controller")
     p.add_argument("--idle", type=int, default=0, help="leave this pad untouched, to test the assignment")
     args = p.parse_args()
     presses = [(int(a), int(b) - 1, BUTTON[c], int(d)) for a, b, c, d in (x.split(":") for x in args.menu.split(",") if x)]
@@ -156,7 +157,7 @@ def main():
                     pads[0] |= 1 << BUTTON["cross"]
             if match:
                 pads = [a | b for a, b in zip(pads, match.buttons(frame, players, running, game["rules"][2]))]
-            pads = [(buttons, 128) for buttons in pads]
+            pads = [(buttons, 128) for buttons in pads[:1 if args.one_pad else 2]]
             guest.answer(pads)
             if pads != held:
                 held = pads

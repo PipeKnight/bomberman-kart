@@ -1,5 +1,24 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · Second pad after loading a state at the start
+
+A program that starts from a saved state runs its first frame before the window has reported
+its controllers, so port 2 was empty for that frame. In the classic player menu that switched 2P
+off. A state loaded during play was never affected. [load-pads.patch](../patches/load-pads.patch)
+now keeps the state's second pad, with nothing pressed, until the host reports one; without a
+report in 120 frames it is unplugged. Only a load before the first frame does this.
+
+Proof, state inside the player menu (frame 4460), software GS:
+
+| Case | 2P in the game's menu | Pictures equal to the unbroken run |
+| --- | --- | --- |
+| Before, two pads | off at frame 4462 | 6 of 9 |
+| After, two pads | stays 2P, into the match | 31 of 31 |
+| After, no second pad | off at frame 4582 | not compared |
+
+A one-pad race from a state is unchanged (pictures, inputs, final state). Headless only; not
+tried with real controllers in a window.
+
 ## 2026-12-24 · Classic Bomberman match with two controllers
 
 From a state on the title screen (no card, software GS with the skip-draw switch): Bomberman →
@@ -18,8 +37,8 @@ player table holds controller 0 for 1P and 1 for 2P in all five rounds. Circle d
 7500: all 77 pictures identical. Rounds 2-5 were not drawn in full.
 
 **Seen.** The rounds are staged: nobody fights the other player. A separate run entered a round
-with two CPU bombers that moved and bombed. After loading a state inside the player menu, 2P is
-off, because the second pad is missing for the first frame; start before that menu.
+with two CPU bombers that moved and bombed. Loading a state inside the player menu
+switched 2P off; the entry above fixes that.
 
 **Open.** Single coloured pixels on the score table and the winner screen, also when fully drawn;
 I have not compared them with the GPU path or a console. Tag and Tandem Battle, other stages,

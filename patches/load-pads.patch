@@ -1,6 +1,65 @@
---- a/runtime/src/system.cpp	2026-12-23 23:52:01.502526970 +0200
-+++ b/runtime/src/system.cpp	2026-12-23 23:52:01.551530050 +0200
-@@ -709,6 +709,13 @@
+--- a/runtime/src/iop/sio2.cpp
++++ b/runtime/src/iop/sio2.cpp
+@@ -97,6 +97,7 @@
+ Pad g_pads[2];
+ // which ports the host has a controller in; kept out of save states so loading one does not unplug a pad
+ bool g_plugged[2] = {true, false};
++bool g_saved_second = false;
+ Feel g_feel[2];
+ Card g_card;
+ Dma g_dma[2];
+@@ -991,6 +992,8 @@
+     if (pad >= 0 && pad < 2) g_pads[pad].connected = g_plugged[pad] = connected;
+ }
+ 
++bool saved_second_pad() { return g_saved_second; }
++
+ std::uint16_t rumble(int pad) { return pad >= 0 && pad < 2 ? g_feel[pad].rumble.load(std::memory_order_relaxed) : 0; }
+ 
+ }
+@@ -1008,6 +1011,7 @@
+     s.deque(g_out);
+     s.pod(g_pads);
+     if (s.loading()) {
++        g_saved_second = g_pads[1].connected;
+         g_pads[0].connected = g_plugged[0];
+         g_pads[1].connected = g_plugged[1];
+         for (Feel &f : g_feel) {
+--- a/runtime/src/iop/sio2.hpp
++++ b/runtime/src/iop/sio2.hpp
+@@ -21,6 +21,7 @@
+ void set_axis(int pad, int axis, std::uint8_t value);
+ void set_pressure(int pad, int button, std::uint8_t value);
+ void set_connected(int pad, bool connected);
++bool saved_second_pad();  // the state loaded last had a pad in port 2
+ std::uint16_t rumble(int pad);
+ void flush_cards();
+ void flush_cards_now(bool hurry);
+--- a/runtime/src/system.cpp
++++ b/runtime/src/system.cpp
+@@ -234,6 +234,8 @@
+ std::mutex g_pad_lock;
+ PadSample g_pad_in[2];
+ unsigned g_pad_dirty = 0;  // ports whose state the host changed since the last frame
++bool g_pads_latched = false;       // a frame has taken over the host's pads
++std::uint64_t g_second_until = 0;  // port 2 is plugged in because the loaded state had a pad there, until this frame
+ 
+ void pad_init() {
+     static const bool once = [] {
+@@ -249,6 +251,12 @@
+     {
+         std::lock_guard<std::mutex> hold(g_pad_lock);
+         pad_init();
++        g_pads_latched = true;
++        if (g_second_until && g_frames >= g_second_until) {
++            g_second_until = 0;
++            g_pad_in[1].connected = false;
++            g_pad_dirty |= 2;
++        }
+         pads[0] = g_pad_in[0];
+         pads[1] = g_pad_in[1];
+         apply = g_pad_dirty;
+@@ -709,6 +717,21 @@
          // The state's memory may come from a build with other patches (a cave's data words, a table): put the patches that hold
          // every frame back now, before the first frame runs, not at its end.
          apply_patches(false);
@@ -10,7 +69,23 @@
 +            std::lock_guard<std::mutex> hold(g_pad_lock);
 +            pad_init();
 +            g_pad_dirty = 3;
++            // At the start of the program the host has not looked for its controllers yet, and a game may drop player 2 for a single
++            // frame without a pad. Keep the state's second pad, untouched, until the host reports one; without a report for 120
++            // frames there is none.
++            if (!g_pads_latched && !g_pad_in[1].connected && iop::sio2::saved_second_pad()) {
++                g_pad_in[1].connected = true;
++                g_second_until = g_frames + 120;
++                iop::sio2::set_connected(1, true);
++            }
 +        }
          g_resumed = true;
          std::fprintf(stderr, "[state] loaded frame %llu\n", static_cast<unsigned long long>(g_frames));
          return true;
+@@ -1552,6 +1575,7 @@
+     if (pad < 0 || pad > 1) return;
+     std::lock_guard<std::mutex> hold(g_pad_lock);
+     pad_init();
++    if (pad == 1) g_second_until = 0;
+     if (g_pad_in[pad].connected != connected) g_pad_dirty |= 1u << pad;
+     g_pad_in[pad].connected = connected;
+ }
