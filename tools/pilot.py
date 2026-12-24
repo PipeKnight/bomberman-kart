@@ -190,10 +190,20 @@ def main():
     p.add_argument("--taps", type=int, default=120, help="frames between Cross taps after a finish; 0: none")
     p.add_argument("--second", default="", help="menu presses for pad 2: FRAME:BUTTON:FRAMES,...")
     p.add_argument("--idle", type=int, default=0, help="leave this player's pad untouched, to test the assignment")
+    p.add_argument("--watch", action="store_true", help="press nothing; write player 1's position for every frame to watch.txt")
     p.add_argument("--only", type=int, default=0, help="drive with this player's pad and leave the others untouched")
     p.add_argument("--between", action="store_true", help="the state lies between races: tap into the next one")
     p.add_argument("--replay", type=Path)
     args = p.parse_args()
+    if args.watch:
+        guest, player = Guest(args.folder), None
+        with open(args.folder / "watch.txt", "w") as out:
+            while (frame := guest.frame()) is not None:
+                player = player or (race(guest) or (0, [0]))[1][0]
+                if player:
+                    out.write("{} {:.2f} {:.2f} {:.2f}\n".format(frame, *guest.read(player + 0x30, "3f")))
+                guest.answer([])
+        return
     second = [(int(a), BUTTON[b], int(c)) for a, b, c in (x.split(":") for x in args.second.split(",") if x)]
     guest = Guest(args.folder)
     if args.replay:

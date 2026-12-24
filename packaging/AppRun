@@ -1,0 +1,36 @@
+#!/bin/sh
+set -eu
+dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+prompt="Select your Bomberman Kart disc image (Europe, SLES-51302)"
+if [ "$(uname -s)" = Darwin ]; then
+    root="$dir"
+    export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+    data="${BOMBERMAN_KART_DATA:-$HOME/Library/Application Support/BombermanKartRecomp}"
+else
+    root="$dir/support"
+    data="${BOMBERMAN_KART_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/BombermanKartRecomp}"
+fi
+export BOMBERMAN_KART_DATA="$data"
+if [ "${1:-}" = --version ]; then
+    echo "Bomberman Kart Recomp $(cat "$root/VERSION")"
+    exit 0
+fi
+if [ "$#" = 0 ]; then
+    # Started without options: use the disc image of the last time, or ask.
+    disc=$(cat "$data/disc.txt" 2>/dev/null || true)
+    if [ ! -f "$disc" ]; then
+        if [ "$(uname -s)" = Darwin ]; then
+            disc=$(osascript -e "POSIX path of (choose file with prompt \"$prompt\")") || exit 0
+        elif command -v zenity >/dev/null; then
+            disc=$(zenity --file-selection --title="$prompt" --file-filter='*.iso *.ISO *.bin *.BIN') || exit 0
+        else
+            echo "Start with --disc IMAGE.iso (see --help)" >&2
+            exit 2
+        fi
+        python3 -I -B "$root/tools/desktop.py" --inspect-disc --disc "$disc"
+        mkdir -p "$data"
+        printf '%s\n' "$disc" > "$data/disc.txt"
+    fi
+    set -- --disc "$disc"
+fi
+exec python3 -I -B "$root/tools/desktop.py" "$@"

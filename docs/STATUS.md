@@ -1,5 +1,25 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · A player's setup, and packages
+
+[tools/desktop.py](../tools/desktop.py) is what players start: it checks the disc, converts a raw image,
+translates and builds the game for the processor it finds, plays two short routes unseen to compile the
+vector programs, and opens the window with card, keys and logs in the player's data folder.
+
+Tried on Linux with the files a package holds and a raw `.bin` image, in a folder with spaces and square brackets:
+
+- A start before the setup is refused with a reason. The converted image equals the original.
+- The setup took 14 minutes on a busy machine; 75 vector programs were compiled and loaded again by the next start.
+- Two starts of the prepared game, on SDL's dummy screen with the software renderer, ended normally. `keys.ini` switched
+  the multitap on and `--multitap off` overruled it.
+- [tools/check_package.py](../tools/check_package.py) builds and runs a made-up program with the package's own
+  files, so the workflows can test a package without game data. It passed, with the controller tests for all three layouts.
+
+The F1 menu's multitap line was switched on by a virtual controller; the next start had four players.
+
+Not done: the workflow has never run, so there is no Windows, macOS or AppImage package yet. No real window,
+controller, graphics card or ear has judged the player's path.
+
 ## 2026-12-24 · Fixes shared with my other PS2 ports
 
 Thirteen patches from the other ports joined the stack: IOP loader stack and thread start, Path 3 transfers,

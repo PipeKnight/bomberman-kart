@@ -1,0 +1,85 @@
+name: Packages
+# Started by hand only: private repositories have few free minutes. No game data is needed or used.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      CXX: clang++
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Test the disc reader and the player's options
+        run: python -B -m unittest discover -s tests
+      - name: Check the RecompLauncher profile
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install jsonschema==4.23.0
+          curl -fsSL --retry 3 https://recomplauncher.com/schema/recomplauncher.json -o "$RUNNER_TEMP/schema.json"
+          python -c 'import json, jsonschema, sys; jsonschema.validate(json.load(open("recomplauncher.json")), json.load(open(sys.argv[1])))' "$RUNNER_TEMP/schema.json"
+      - name: Install build tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsdl2-dev ninja-build librsvg2-bin
+      - name: Install build tools (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          test "$(uname -m)" = arm64
+          command -v ninja || brew install ninja
+          brew list sdl2 >/dev/null 2>&1 || brew install sdl2
+          echo "CMAKE_PREFIX_PATH=$(brew --prefix sdl2)" >> "$GITHUB_ENV"
+      - name: Build the packages and start their entry points
+        run: python -B tools/package.py
+      - name: Unpack the package
+        shell: bash
+        run: |
+          mkdir -p local/check
+          case "$RUNNER_OS" in
+            Windows) python -m zipfile -e local/packages/BombermanKart-Windows-x64.exe local/check/support ;;
+            Linux) tar -xzf local/packages/BombermanKart-Linux-x64.tar.gz -C local/check
+                   mv local/check/BombermanKart/support local/check/support ;;
+            macOS) unzip -q local/packages/BombermanKart-macOS-arm64.zip -d local/check
+                   cp -R local/check/BombermanKart.app/Contents/Resources local/check/support ;;
+          esac
+      - name: Install the player's own build tools (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tools = "$env:RUNNER_TEMP\bk-tools"
+          $env:PSModulePath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\Modules"
+          powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File local/check/support/portable.ps1 -Dir $tools
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "$tools\llvm-mingw\bin", "$tools\cmake\bin", "$tools\ninja" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - name: Build and run the packaged runtime with a made-up program
+        run: python -B tools/check_package.py local/check/support
+      - uses: actions/upload-artifact@v7
+        with:
+          name: BombermanKart-${{ runner.os }}-${{ runner.arch }}
+          path: local/packages/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  compare:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: BombermanKart-*
+          path: local/artifacts
+      - run: python3 -B tools/check_artifacts.py local/artifacts

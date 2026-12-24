@@ -27,7 +27,9 @@ Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence
 - [x] Classic Tandem Battle with four pads to its result (software, headless)
 - [ ] Classic mode: other stages; a match with three pads
 - [x] Battle Race with four pads through a multitap, to its result (software, headless)
-- [ ] Multitap: choose it without an environment variable; real controllers
+- [x] Multitap chosen in the F1 menu, in `keys.ini` or with an option (virtual controllers)
+- [ ] Multitap with real controllers
+- [x] Player setup from package files on Linux: raw image, build, vector programs, two starts (no screen)
 - [ ] Sound, music and movies checked by ear and against a console
 - [ ] Finished race on Windows in a window, driven by hand
 - [ ] Windows, Linux and macOS packages; Easy Setup

@@ -16,7 +16,7 @@ def section(elf, wanted):
         start = headers[names][4] + h[0]
         if elf[start:elf.index(b"\0", start)] == wanted:
             return elf[h[4]:h[4] + h[5]]
-    raise SystemExit("No debug section")
+    raise ValueError("No debug section")
 
 
 def entries(data):
@@ -47,7 +47,7 @@ def entries(data):
                 stop = data.index(b"\0", at)
                 value, at = data[at:stop].decode("latin-1"), stop + 1
             else:
-                raise SystemExit(f"Unknown form {form} at {pos:#x}")
+                raise ValueError(f"Unknown form {form} at {pos:#x}")
             found[name & 0xFFF0] = value
         yield pos, tag, found
         pos = end
@@ -89,6 +89,21 @@ def types(data, output):
                 out.write(f"  +{int.from_bytes(where[1:5], 'little'):04X} {at.get(0x30, '?')} {kind(at)}\n")
 
 
+def listed(data):
+    unit, rows = "?", set()
+    for _, tag, at in entries(data):
+        if tag == 0x11:
+            unit = at.get(0x30, "?")
+        elif tag in FUNCTIONS and at.get(0x110):
+            rows.add((at[0x110], at.get(0x120) or 0, at.get(0x30, "?"), FUNCTIONS[tag], unit))
+    return rows
+
+
+def functions(elf, output):
+    """The start of every named function, as extra entry points for the translator."""
+    output.write_text("".join(f"0x{a:08X}\n" for a in sorted({row[0] for row in listed(section(elf, b".debug"))})))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("elf", type=Path)
@@ -98,12 +113,7 @@ def main():
     data = section(args.elf.read_bytes(), b".debug")
     if args.types:
         types(data, args.types)
-    unit, rows = "?", set()
-    for _, tag, at in entries(data):
-        if tag == 0x11:
-            unit = at.get(0x30, "?")
-        elif tag in FUNCTIONS and at.get(0x110):
-            rows.add((at[0x110], at.get(0x120) or 0, at.get(0x30, "?"), FUNCTIONS[tag], unit))
+    rows = listed(data)
     args.output.write_text("".join(f"{a:08X} {b:08X} {n} {k} {u}\n" for a, b, n, k, u in sorted(rows)))
     print(len(rows), "functions in", len({r[4] for r in rows}), "source files")
 

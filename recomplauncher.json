@@ -1,0 +1,62 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Bomberman Kart Recomp",
+  "repo": "PipeKnight/bomberman-kart",
+  "inputs": [{
+    "id": "game",
+    "label": "Bomberman Kart PS2 disc (Europe, SLES-51302)",
+    "formats": [{"type": "file", "extensions": ["iso", "bin"]}],
+    "check": {"iso9660": "CDDATA0.DIG", "ids": ["SLES-51302"]}
+  }],
+  "prepare": {
+    "program": ["BombermanKart-Windows-x64.exe", "BombermanKart-Linux-x64.AppImage", "BombermanKart.app"],
+    "args": ["--prepare", "--disc", "{input:game}", "--data-dir", "{data}", "--setup-dir", "{data}/cache/setup"],
+    "label": "Compile the game from your disc and prepare its vector programs"
+  },
+  "start": {
+    "program": ["BombermanKart-Windows-x64.exe", "BombermanKart-Linux-x64.AppImage", "BombermanKart.app"],
+    "args": ["--direct", "--disc", "{input:game}", "--data-dir", "{data}", "--setup-dir", "{data}/cache/setup"]
+  },
+  "settings": [
+    {
+      "id": "display", "label": "Display mode", "in": "args",
+      "choices": [
+        {"label": "Windowed", "args": []},
+        {"label": "Fullscreen", "args": ["--fullscreen"]}
+      ]
+    },
+    {
+      "id": "aspect", "label": "Picture format", "in": "args",
+      "choices": [
+        {"label": "4:3", "args": []},
+        {"label": "16:9 (also choose Wide in the game's options)", "args": ["--widescreen"]}
+      ]
+    },
+    {
+      "id": "render-scale", "label": "Internal resolution", "in": "args",
+      "choices": [
+        {"label": "As set in the game's F1 menu", "args": []},
+        {"label": "Native PS2", "args": ["--scale", "1"]},
+        {"label": "2x", "args": ["--scale", "2"]}
+      ]
+    },
+    {
+      "id": "players", "label": "Controllers", "in": "args",
+      "choices": [
+        {"label": "As set in the game's F1 menu", "args": []},
+        {"label": "Up to two", "args": ["--multitap", "off"]},
+        {"label": "Up to four (multitap)", "args": ["--multitap", "on"]}
+      ]
+    },
+    {
+      "id": "controller-layout", "label": "Controller layout", "in": "args",
+      "choices": [
+        {"label": "Classic", "args": ["--controls", "classic"]},
+        {"label": "Racing triggers", "args": ["--controls", "racing-triggers"]}
+      ]
+    }
+  ],
+  "saves": ["{data}/BombermanKart.ps2", "{data}/keys.ini"],
+  "folders": {"logs": [{"path": "{data}/logs"}]}
+}

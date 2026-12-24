@@ -23,6 +23,7 @@ class Disc:
             if self.sector(16)[:6] == b"\x01CD001":
                 break
         else:
+            self.file.close()
             raise ValueError("No ISO 9660 volume in any known sector layout")
         self.volume = self.sector(16)
         self.blocks = struct.unpack_from("<I", self.volume, 80)[0]
@@ -82,38 +83,43 @@ def identify(disc):
     return serial, program, elf, fields
 
 
+def prepare(disc, game, path, image=None):
+    """Write the boot program and the disc's description; convert raw sectors to IMAGE. Returns the image the runner reads."""
+    serial, program, elf, fields = identify(disc)
+    game.mkdir(parents=True, exist_ok=True)
+    (game / program).write_bytes(elf)
+    if disc.stride == 2048:
+        image = path.resolve()
+    else:
+        image = image or game / "disc.iso"
+        part = image.with_suffix(".part")
+        with part.open("wb") as out:
+            for lba in range(disc.blocks):
+                data = disc.sector(lba)
+                if len(data) != 2048:
+                    raise ValueError(f"Image truncated at sector {lba} of {disc.blocks}")
+                out.write(data)
+        part.replace(image)
+    info = {"serial": serial, "program": program, "video": EDITIONS[serial],
+            "system_cnf": fields, "elf_sha256": hashlib.sha256(elf).hexdigest(), "elf_size": len(elf),
+            "sector_layout": [disc.stride, disc.offset], "volume_sectors": disc.blocks,
+            "image_sectors": disc.size / disc.stride, "files": len(disc.files), "image": str(image)}
+    (game / "disc.json").write_text(json.dumps(info, indent=2) + "\n")
+    (game / "files.txt").write_text("".join(
+        f"{lba:8} {size:10} {name}\n" for name, (lba, size) in sorted(disc.files.items(), key=lambda f: f[1])))
+    return info
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("image", type=Path)
     p.add_argument("game", type=Path, nargs="?", help="output directory; only identify when omitted")
     args = p.parse_args()
-    disc = Disc(args.image)
     try:
-        serial, program, elf, fields = identify(disc)
+        disc = Disc(args.image)
+        info = prepare(disc, args.game, args.image) if args.game else dict(zip(("serial", "program"), identify(disc)))
     except ValueError as error:
         raise SystemExit(f"Bomberman Kart: {error}")
-    info = {"serial": serial, "program": program, "video": EDITIONS[serial],
-            "system_cnf": fields, "elf_sha256": hashlib.sha256(elf).hexdigest(), "elf_size": len(elf),
-            "sector_layout": [disc.stride, disc.offset], "volume_sectors": disc.blocks,
-            "image_sectors": disc.size / disc.stride, "files": len(disc.files)}
-    if args.game:
-        args.game.mkdir(parents=True, exist_ok=True)
-        (args.game / program).write_bytes(elf)
-        image = args.image.resolve()
-        if disc.stride != 2048:
-            image = args.game / "disc.iso"
-            tmp = args.game / "disc.part"
-            with tmp.open("wb") as out:
-                for lba in range(disc.blocks):
-                    data = disc.sector(lba)
-                    if len(data) != 2048:
-                        raise SystemExit(f"Image truncated at sector {lba} of {disc.blocks}")
-                    out.write(data)
-            tmp.replace(image)
-        info["image"] = str(image)
-        (args.game / "disc.json").write_text(json.dumps(info, indent=2) + "\n")
-        (args.game / "files.txt").write_text("".join(
-            f"{lba:8} {size:10} {name}\n" for name, (lba, size) in sorted(disc.files.items(), key=lambda f: f[1])))
     print(json.dumps(info, indent=2))
 
 

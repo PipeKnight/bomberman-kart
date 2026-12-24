@@ -1,0 +1,86 @@
+"""Checks of the disc reader and the player's options with made-up images. No game data."""
+import json
+from pathlib import Path
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import disc
+
+
+def record(name, lba, size, flags=0):
+    data = bytearray(33 + len(name) + (len(name) + 1) % 2)
+    data[0], data[25], data[32] = len(data), flags, len(name)
+    struct.pack_into("<I4xI", data, 2, lba, size)
+    data[33:33 + len(name)] = name
+    return bytes(data)
+
+
+def sectors(serial=b"SLES_513.02", elf=b"\x7fELF" + bytes(100)):
+    cnf = b"BOOT2 = cdrom0:\\" + serial + b";1\r\nVER = 1.01\r\nVMODE = PAL\r\n"
+    volume = bytearray(2048)
+    volume[:6] = b"\x01CD001"
+    struct.pack_into("<I", volume, 80, 21)
+    volume[156:156 + 34] = record(b"\0", 18, 2048, 2)
+    folder = record(b"\0", 18, 2048, 2) + record(b"\1", 18, 2048, 2) + record(b"SYSTEM.CNF;1", 19, len(cnf)) + record(serial + b";1", 20, len(elf))
+    return [*[bytes(2048)] * 16, bytes(volume), bytes(2048), *(d.ljust(2048, b"\0") for d in (folder, cnf, elf))]
+
+
+class Discs(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="images [test] ")
+        self.addCleanup(self.temp.cleanup)
+        self.folder = Path(self.temp.name)
+
+    def image(self, name, data, before=0, after=0):
+        path = self.folder / name
+        path.write_bytes(b"".join(b"\xAA" * before + s + b"\xBB" * after for s in data))
+        return path
+
+    def test_plain_and_raw_images_give_the_same_disc(self):
+        plain = self.image("plain.iso", sectors())
+        for name, before, after in (("mode2.bin", 24, 280), ("mode1.bin", 16, 288), ("sub.bin", 24, 376)):
+            source = disc.Disc(self.image(name, sectors(), before, after))
+            self.assertEqual(disc.identify(source)[:2], ("SLES-51302", "SLES_513.02"))
+            info = disc.prepare(source, self.folder / name[:-4], source.file.name)
+            self.assertEqual(Path(info["image"]).read_bytes(), plain.read_bytes())
+            source.file.close()
+        source = disc.Disc(plain)
+        self.assertEqual(disc.prepare(source, self.folder / "game", plain)["image"], str(plain.resolve()))
+        source.file.close()
+
+    def test_other_and_damaged_images_are_refused(self):
+        other = disc.Disc(self.image("other.iso", sectors(b"SLES_000.01")))
+        with self.assertRaisesRegex(ValueError, "found SLES-00001"):
+            disc.identify(other)
+        other.file.close()
+        with self.assertRaisesRegex(ValueError, "No ISO 9660"):
+            disc.Disc(self.image("empty.iso", [bytes(2048)] * 20))
+        short = disc.Disc(self.image("short.iso", sectors()[:20]))
+        with self.assertRaisesRegex(ValueError, "truncated"):
+            disc.identify(short)
+        short.file.close()
+
+
+class Player(unittest.TestCase):
+    def test_every_launcher_argument_is_known_to_both_entry_points(self):
+        options = subprocess.check_output([sys.executable, "-B", ROOT / "tools/desktop.py", "--help"], text=True)
+        windows = (ROOT / "packaging/Launcher.cs").read_text(encoding="utf-8")
+        profile = json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))
+        lists = [profile["prepare"]["args"], profile["start"]["args"], *(c["args"] for s in profile["settings"] for c in s["choices"])]
+        for flag in {a for args in lists for a in args if a.startswith("--")}:
+            self.assertIn(flag, options)
+            self.assertIn(flag, windows)
+
+    def test_versions_agree(self):
+        version = next(line.split('"')[1] for line in (ROOT / "tools/package.py").read_text(encoding="utf-8").splitlines() if line.startswith("VERSION"))
+        self.assertIn(f'AssemblyInformationalVersion("{version}")', (ROOT / "packaging/Launcher.cs").read_text(encoding="utf-8"))
+        self.assertIn(f'release version="{version.split("-")[0]}"', (ROOT / "packaging/appdata.xml").read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()
