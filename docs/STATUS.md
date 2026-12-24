@@ -43,9 +43,9 @@ Tried on Linux with the files a package holds and a raw `.bin` image, in a folde
 
 The F1 menu's multitap line was switched on by a virtual controller; the next start had four players.
 
-The [packaging workflow](https://github.com/PipeKnight/bomberman-kart/actions/runs/51568331138) ran on 24 December (f234df3). Its Windows and
-Linux jobs passed every step: packages built, entry points started, a wrong disc refused, and the packaged runtime built and
-run with the made-up program. GitHub had no Mac free, so the macOS package and the comparison of all three are open.
+The [packaging workflow](https://github.com/PipeKnight/bomberman-kart/actions/runs/51575922679) passed completely on 24 December (9883b2d).
+On Windows, Linux and macOS it built the packages, started their entry points, saw a wrong disc refused, and built and ran the
+packaged runtime with the made-up program. The macOS app needs macOS 15.0, and all three systems hold the same sources.
 [WINDOWS-PACKAGE.md](WINDOWS-PACKAGE.md) describes a build without the workflow.
 
 Not done: the game itself has not been set up or started on Windows or macOS. No real window, controller or
@@ -146,7 +146,7 @@ The runner holds 15,183 instructions on 256-bit registers (40 in the SSE2 one) a
 programs contain no fused multiply-add. Eight fused instructions in both runners belong to a Rust maths
 library of the graphics layer.
 
-**Speed**, measured on 24 December, 08:48-08:51, under the conditions of the
+**Speed** (too slow, see the note at the first measurement below), measured on 24 December, 08:48-08:51, under the conditions of the
 first measurement below (builds `ef05b6d2` and `1e922e76`, 1,194 frames each, target 20 ms):
 
 | Cores, scale | SSE2 average / 1% low / over 20 ms | AVX2 average / 1% low / over 20 ms |
@@ -228,6 +228,9 @@ compiles or interprets one, and repeats a run that the queue paused. It needs th
 Checked: guest memory at frame 6380 is byte-identical to the recorded race played headless, at
 1x and 2x. One trial took five and a half minutes, 165 seconds of it a pause by the queue. It
 ran beside other jobs, so its figures say nothing.
+
+**Both measurements of 24 December are too slow.** Without a screen, SDL drew every picture a second time on the processor,
+which does not happen on a player's PC. The timing script now leaves that out; a new measurement is due.
 
 **First measurement**, 24 December 2026, 06:48-06:50: eight E-cores at
 3.5 GHz, our other jobs paused, the graphics card (RTX 4000 SFF Ada) free, another project's

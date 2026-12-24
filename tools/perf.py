@@ -83,6 +83,7 @@ def main():
         env = {k: v for k, v in os.environ.items() if not k.startswith("PS2_")}
         env.update(PS2_EE_LIVE="0", PS2_NO_LOG_COPY="1", PS2_GPU_BACKEND="vulkan", PS2_VU_CXX=shutil.which("clang++-18") or "clang++",
                    PS2_VU_LIVE=str(vu), PS2_VU_LIVE_DRAIN="1", PS2_SCALE=str(scale), PS2_AUTO_SCALE="0", PS2_NO_LIMIT="1",
+                   PS2_NO_SDL_PICTURE="1",  # without a screen SDL would draw every picture again on the processor
                    PS2_FRAME_LOG="frames.txt", SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
         command = [runner, work / "game" / info["program"], "--disc", info["image"], info["video"], "--load-state", state,
                    "--frames", str(end), "--window", "--game-dir", folder, "--quick-dir", folder, "--no-record",
