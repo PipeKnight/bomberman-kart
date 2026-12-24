@@ -83,6 +83,7 @@ jobs:
           otool -l "$compiled" | grep -A4 LC_BUILD_VERSION
           test "$(otool -l "$compiled" | awk '/LC_BUILD_VERSION/ {found=1} found && $1 == "minos" {print $2; exit}')" = 15.0
           test "$(plutil -extract LSMinimumSystemVersion raw "$mount/BombermanKart.app/Contents/Info.plist")" = 15.0
+      # From here on python is the player's portable one on Windows, which does not look for modules beside a script.
       - name: Install the player's own build tools (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -91,9 +92,11 @@ jobs:
           $env:PSModulePath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\Modules"
           powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File local/check/support/portable.ps1 -Dir $tools
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          "$tools\llvm-mingw\bin", "$tools\cmake\bin", "$tools\ninja" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          "$tools\llvm-mingw\bin", "$tools\cmake\bin", "$tools\ninja", "$tools\python" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
       - name: Build and run the packaged runtime with a made-up program
-        run: python -B tools/check_package.py local/check/support
+        run: |
+          python -c "import os, sys; print(sys.executable); assert os.name != 'nt' or 'bk-tools' in sys.executable"
+          python -B tools/check_package.py local/check/support
       - uses: actions/upload-artifact@v7
         with:
           name: BombermanKart-${{ runner.os }}-${{ runner.arch }}

@@ -1,5 +1,15 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · Setup with the portable Python for Windows
+
+Windows packages up to `d8134b5` could not set the game up. The portable Python that a player gets does not look for modules beside
+a script, and `tools/build.py` did not add its folder, so it stopped at "Translating the game". The package check did not
+notice, because it ran with the build machine's full Python. The Battle Gear 3 port found it.
+
+`tools/build.py` adds its folder now. A unit test starts every tool with `python -I`, which behaves the same way; it
+fails with the old file. The setup itself uses `-I` on every system, and the Windows check runs with the portable
+Python that the package installs. That check has not run yet, and nobody has set the game up on Windows.
+
 ## 2026-12-24 · Speed patches and exact lines
 
 Thirteen more patches joined the stack. Seven are speed patches from the upstream runtime (`upstream-*`; each file names

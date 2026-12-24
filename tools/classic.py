@@ -7,7 +7,9 @@ Every input goes to inputs.txt, which tools/pilot.py --replay can send again.
 import argparse
 from pathlib import Path
 import struct
+import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # the portable Python does not add it
 from pilot import BUTTON, Guest
 
 PLAYERS, SIZE = 0x290910, 0x1A8       # ng_player_data

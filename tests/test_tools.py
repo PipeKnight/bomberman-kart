@@ -67,6 +67,17 @@ class Discs(unittest.TestCase):
 
 
 class Player(unittest.TestCase):
+    def test_every_tool_starts_with_the_portable_python(self):
+        """The portable Python for Windows does not look for modules beside a script; -I does the same here."""
+        packaged = subprocess.check_output([sys.executable, "-I", "-B", "-c", "import sys; sys.path.insert(0, sys.argv[1]); import package; "
+                                            "print(*package.TOOLS)", ROOT / "tools"], text=True).split()
+        self.assertIn("build", packaged)
+        for path in sorted((ROOT / "tools").glob("*.py")):
+            with self.subTest(path.stem):
+                packaged = [name for name in packaged if name != path.stem]
+                subprocess.run([sys.executable, "-I", "-B", path, "--help"], check=True, stdout=subprocess.DEVNULL)
+        self.assertEqual(packaged, [], "packaged tools that do not exist")
+
     def test_every_launcher_argument_is_known_to_both_entry_points(self):
         options = subprocess.check_output([sys.executable, "-B", ROOT / "tools/desktop.py", "--help"], text=True)
         windows = (ROOT / "packaging/Launcher.cs").read_text(encoding="utf-8")

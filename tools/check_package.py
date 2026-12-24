@@ -46,7 +46,7 @@ def main():
         program = work / "game/TEST.ELF"
         program.write_bytes(fixture())
         (work / "game/disc.json").write_text('{"program": "TEST.ELF"}')
-        subprocess.run([sys.executable, "-B", support / "tools/build.py", "--work", work, "--downloads", support.parent / "downloads",
+        subprocess.run([sys.executable, "-I", "-B", support / "tools/build.py", "--work", work, "--downloads", support.parent / "downloads",
                         "--jobs", str(args.jobs), "--cpu", "auto"], check=True)
         compiler = shutil.which(os.environ.get("CXX", "clang++"))
         env = desktop.environment(work, compiler, "software")

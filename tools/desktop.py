@@ -159,7 +159,7 @@ def setup(args):
     (slot / "ready.json").unlink(missing_ok=True)
     symbols.functions(elf, slot / "game/entries.txt")
     progress(0.03, "Translating the game")
-    with subprocess.Popen([sys.executable, "-B", ROOT / "tools/build.py", "--work", slot, "--downloads", base / "downloads", "--jobs", str(args.jobs),
+    with subprocess.Popen([sys.executable, "-I", "-B", ROOT / "tools/build.py", "--work", slot, "--downloads", base / "downloads", "--jobs", str(args.jobs),
                            "--entries", slot / "game/entries.txt", "--cpu", args.cpu], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True, encoding="utf-8", errors="replace") as build:
         shown = 0.0
