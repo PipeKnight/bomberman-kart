@@ -20,7 +20,20 @@ Before (`ca0b1375`) and after (`0baefd69`), two recorded races:
 | Four-player Battle Race, from frame 4990 | 21 pictures to frame 7000 | 21 pictures to frame 5400 |
 
 All pictures and final states are identical, in software also the sound and the cycle counts. The tests for lines,
-texture decodes, drawing set-ups, tile lists and pads pass. How much speed the patches bring here is not measured yet.
+texture decodes, drawing set-ups, tile lists and pads pass.
+
+Speed, measured with `tools/perf.py` while nothing else used the graphics card and with SDL's extra drawing switched off:
+1,200 frames from the start of the Grand Prix race, one pass each.
+
+| Cores, scale | Before: average / 1% low / over 20 ms | After: average / 1% low / over 20 ms |
+| --- | --- | --- |
+| 8, 1x | 109.1 / 94.6 fps / not noted | 109.4 / 93.3 fps / not noted |
+| 8, 2x | 105.3 / 90.2 fps / not noted | 111.7 / 98.2 fps / not noted |
+| 2, 1x | 98.5 / 52.2 fps / 2 | 98.5 / 52.7 fps / 1 |
+| 2, 2x | 79.9 / 47.2 fps / 11 | 81.5 / 46.7 fps / 17 |
+
+At 2x on eight cores the patches gave about 6% in this one pass. The other differences are too small to tell from noise.
+The game needs 50 fps and had enough speed before.
 
 The package check now also refuses a Windows program that holds compressed files or lacks its version details.
 That part has not run on a finished package yet.

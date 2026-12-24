@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -36,6 +37,7 @@ def main():
     p.add_argument("rest", nargs="*", help="extra runner options after --")
     p.add_argument("--build", default="build", help="folder of the runner in the work folder, such as build-avx2")
     p.add_argument("--window", action="store_true", help="run the window's code on SDL's dummy screen, e.g. with PS2_PAD_SCRIPT")
+    p.add_argument("--after-finish", type=int, default=0, metavar="FRAMES", help="with --pilot: end the run this long after its first finish")
     args = p.parse_args()
     work = args.work.resolve()
     game = work / "game"
@@ -83,11 +85,22 @@ def main():
         env["PS2_DRIVE"] = f"{out / 'commands'},{out / 'replies'}"
         pilot = subprocess.Popen([sys.executable, "-B", ROOT / f"tools/{args.driver}.py", out, *args.pilot_arg])
     with (out / "boot.log").open("wb") as log:
-        try:
-            code = subprocess.run([str(c) for c in command], env=env, stdout=log, stderr=subprocess.STDOUT,
-                                  timeout=args.timeout).returncode
-        except subprocess.TimeoutExpired:
-            code = "timeout"
+        runner = subprocess.Popen([str(c) for c in command], env=env, stdout=log, stderr=subprocess.STDOUT)
+        code, end, finish = None, time.monotonic() + args.timeout if args.timeout else None, None
+        while code is None:
+            try:
+                code = runner.wait(1)
+            except subprocess.TimeoutExpired:
+                if args.after_finish and (out / "pilot.txt").exists():
+                    finish = finish or re.search(r"(?m)^(\d+) finished$", (out / "pilot.txt").read_text())
+                    last = max((int(f.stem[6:]) for f in out.glob("frame_*.ppm")), default=0)
+                    if finish and last >= int(finish[1]) + args.after_finish:
+                        code = "ended after the finish"
+                if end and time.monotonic() > end:
+                    code = "timeout"
+                if code:
+                    runner.kill()
+                    runner.wait()
     if pilot:
         try:
             pilot.wait(10)
@@ -112,7 +125,11 @@ def main():
     if args.reference:
         same = args.reference.read_text().splitlines() == [h.rstrip() for h in hashes]
         print("reference:", "match" if same else "DIFFERENT")
-    if not stop or stop[3] != b"frame limit reached" or misses.exists():
+    if code == "ended after the finish":
+        print("finish at frame", finish[1])
+    elif not stop or stop[3] != b"frame limit reached":
+        raise SystemExit(1)
+    if misses.exists():
         raise SystemExit(1)
 
 
