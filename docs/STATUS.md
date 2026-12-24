@@ -19,8 +19,21 @@ Proof on the recorded Grand Prix race, frames 5190-17500, software GS with the s
 
 The runner holds 15,183 instructions on 256-bit registers (40 in the SSE2 one) and the vector
 programs contain no fused multiply-add. Eight fused instructions in both runners belong to a Rust maths
-library of the graphics layer. Its speed is not measured yet. Choosing the right runner on a player's
-machine belongs to the packages.
+library of the graphics layer.
+
+**Speed**, measured by the batch coordinator on 24 December, 08:48-08:51, under the conditions of the
+first measurement below (builds `ef05b6d2` and `1e922e76`, 1,194 frames each, target 20 ms):
+
+| Cores, scale | SSE2 average / 1% low / over 20 ms | AVX2 average / 1% low / over 20 ms |
+| --- | --- | --- |
+| 8, 1x | 110.6 / 95.5 / 0 | 114.1 / 98.3 / 0 |
+| 8, 2x | 85.5 / 69.3 / 0 | 84.6 / 68.3 / 0 |
+| 2, 1x | 81.5 / 46.7 / 8 | 82.7 / 46.8 / 10 |
+| 2, 2x | 67.9 / 47.8 / 14 | 69.5 / 46.6 / 17 |
+
+AVX2 gains 3% at most and loses 1% in one row, no more than two SSE2 measurements differ. In this
+scene players lose nothing with the SSE2 default, so one runner is enough for now. The slow frames
+on two cores remain; the coordinator puts them down to threads sharing the cores.
 
 ## 2026-12-24 · Tag Battle with four controllers
 
