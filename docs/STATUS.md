@@ -1,5 +1,23 @@
 # Bomberman Kart — development status
 
+## 2026-12-25 · The five Challenge Games
+
+A script played TYPE 1 of each challenge game with four controllers through the multitap, from the menu to the result, with the runner of
+release 0.1.0 and the software renderer. No missing code in any of them. I looked at a picture every 750 frames.
+
+| Game | How it ended | Result |
+|---|---|---|
+| Burst Football | time up | four players with 0 points |
+| Touch Bomb | time up, the bomb goes off at player 1 | three players with 10 points, player 1 last with 0 |
+| Survival Kart | time up | four players with 5 points: nobody hit anybody |
+| Bomber Sumo | before the time was up, when player 4 had no points left | 1, 1, 1 and 0 points |
+| Jump Bomb | all four took their turn | 257.8, 248.9, 135.6 and 73.2 m |
+
+The football run hit my time limit on the busy test machine at about frame 18,750, some 1,300 frames after the result appeared.
+
+Not covered: a goal in football, a hit in Survival Kart, the other types, and Random Challenge. Behind the result of Survival Kart
+the camera goes past the wall of the arena and shows a plain dark green area where the ground ends. I have not compared this with a console.
+
 ## 2026-12-24 · Slow uploads on some starts
 
 With an NVIDIA card under Linux, copying a frame's data to the card can become hundreds of times slower during some starts. The game then

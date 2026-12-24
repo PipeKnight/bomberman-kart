@@ -18,7 +18,8 @@ Everything was tested with programs that press the buttons, on Linux and without
 | Setup | From the Linux AppImage with a real disc image, and a start with each setting for RecompLauncher. The Windows package's scripts, Python and compiler with the same disc under Wine, up to the language selection |
 | Not tested by hand | Screen, sound and films, real controllers |
 | Not tested with a disc | A real Windows PC and a Mac. There the packages were only built, and tested with a made-up program |
-| Not played to a result | Challenge Games, Random Challenge |
+| Challenge Games | The first type of each of the five, played to the result with four controllers |
+| Not played to a result | Random Challenge |
 | Not seen | The courses that are locked at first, Auto Save, a loaded ghost |
 
 [Status](docs/STATUS.md) names the evidence, [acceptance](docs/ACCEPTANCE.md) what is open, and [launcher features](docs/LAUNCHER.md) what
