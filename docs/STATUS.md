@@ -41,9 +41,13 @@ Tried on Linux with the files a package holds and a raw `.bin` image, in a folde
 
 The F1 menu's multitap line was switched on by a virtual controller; the next start had four players.
 
-Not done: the packaging workflow has not completed yet.
-There is no Windows, macOS or AppImage package yet. [WINDOWS-PACKAGE.md](WINDOWS-PACKAGE.md) describes a build on a plain PC. No real window,
-controller, graphics card or ear has judged the player's path.
+The [packaging workflow](https://github.com/PipeKnight/bomberman-kart/actions/runs/51568331138) ran on 24 December (f234df3). Its Windows and
+Linux jobs passed every step: packages built, entry points started, a wrong disc refused, and the packaged runtime built and
+run with the made-up program. GitHub had no Mac free, so the macOS package and the comparison of all three are open.
+[WINDOWS-PACKAGE.md](WINDOWS-PACKAGE.md) describes a build without the workflow.
+
+Not done: the game itself has not been set up or started on Windows or macOS. No real window, controller or
+ear has judged the player's path.
 
 ## 2026-12-24 · Fixes shared with my other PS2 ports
 
