@@ -1,4 +1,5 @@
 """Checks of the disc reader and the player's options with made-up images. No game data."""
+import io
 import json
 import os
 import re
@@ -8,6 +9,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -71,8 +74,7 @@ class Discs(unittest.TestCase):
 class Player(unittest.TestCase):
     def test_every_tool_starts_with_the_portable_python(self):
         """The portable Python for Windows does not look for modules beside a script; -I does the same here.
-        --help must work without other programs and change nothing."""
-        icons = [(ROOT / f"packaging/icon.{kind}").stat().st_mtime_ns for kind in ("ico", "icns")]
+        --help must work without other programs."""
         packaged = subprocess.check_output([sys.executable, "-I", "-B", "-c", "import sys; sys.path.insert(0, sys.argv[1]); import package; "
                                             "print(*package.TOOLS)", ROOT / "tools"], text=True).split()
         self.assertIn("build", packaged)
@@ -80,7 +82,6 @@ class Player(unittest.TestCase):
             with self.subTest(path.stem):
                 packaged = [name for name in packaged if name != path.stem]
                 subprocess.run([sys.executable, "-I", "-B", path, "--help"], check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, PATH=""))
-        self.assertEqual(icons, [(ROOT / f"packaging/icon.{kind}").stat().st_mtime_ns for kind in ("ico", "icns")])
         self.assertEqual(packaged, [], "packaged tools that do not exist")
 
     def test_every_launcher_argument_is_known_to_both_entry_points(self):
@@ -92,15 +93,37 @@ class Player(unittest.TestCase):
             self.assertIn(flag, options)
             self.assertIn(flag, windows)
 
-    def test_icons_are_complete(self):
+    def test_icons_are_whole_and_alike(self):
         import icons
-        ico, icns = ((ROOT / f"packaging/icon.{kind}").read_bytes() for kind in ("ico", "icns"))
-        self.assertEqual([size for size, _ in icons.read_ico(ico)], list(icons.ICO))
-        self.assertEqual(icons.read_icns(icns), icons.ICNS)
-        self.assertLess(len(ico), icons.ICO_LIMIT, "Python could not open the Windows program as an archive; see tools/icons.py")
-        for damaged in (icns[:-1], icns.replace(b"ic07", b"ic08")):
+        png, ico, icns = ((ROOT / f"packaging/icon.{kind}").read_bytes() for kind in ("png", "ico", "icns"))
+        self.assertEqual(icons.check(png, ico, icns)["png"], [512])
+        self.assertIn("MIT", (ROOT / "packaging/ICON.md").read_text(encoding="utf-8"))
+        other = icns.replace(icons.read_icns(icns)[0][1], icons.read_icns(icns)[0][1][:-1] + b"\0")
+        for damaged in (icns[:-1], icns.replace(b"ic07", b"ic08"), other):
             with self.assertRaises(ValueError):
-                icons.read_icns(damaged)
+                icons.check(png, ico, damaged)
+
+        def plain(size):  # a grey picture instead of the real one
+            chunk = lambda kind, body: struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+            return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)) +
+                    chunk(b"IDAT", zlib.compress((b"\0" + b"\x80" * 3 * size) * size)) + chunk(b"IEND", b""))
+        with self.assertRaisesRegex(ValueError, "another picture"):
+            icons.check(plain(512), ico, icns)
+
+    def test_support_files_are_found_before_a_large_icon(self):
+        import launcher_zip
+        inner, outer = io.BytesIO(), io.BytesIO()
+        with zipfile.ZipFile(inner, "w") as archive:
+            archive.writestr("CMakeLists.txt", "inner")
+        with zipfile.ZipFile(outer, "w") as archive:
+            archive.writestr("VERSION", "1")
+            archive.writestr("runtime.zip", inner.getvalue())
+        with tempfile.TemporaryDirectory() as temp:
+            program = Path(temp) / "program.exe"
+            program.write_bytes(b"MZ" + bytes(5000) + outer.getvalue() + (ROOT / "packaging/icon.ico").read_bytes() + bytes(500))
+            with launcher_zip.open_zip(program) as archive:
+                self.assertEqual(archive.namelist(), ["VERSION", "runtime.zip"])
+                self.assertEqual(archive.read("runtime.zip"), inner.getvalue())
 
     def test_the_version_stands_in_one_place(self):
         import package

@@ -51,6 +51,8 @@ The Windows part was tried under Wine: with the Python, compiler and scripts of 
 
 If something is wrong, please [open an issue](https://github.com/PipeKnight/bomberman-kart/issues) with your system, your graphics card and the newest file from the `logs` folder. Please do not post disc data.
 
+The icon is the game's official cover art. It belongs to its owners, Hudson Soft and Konami, and is not covered by the MIT licence.
+
 I use AI coding tools to help implement and test the port.
 
 [Setup and controls](https://github.com/PipeKnight/bomberman-kart/blob/v0.1.0/README.md) · [Tested routes](https://github.com/PipeKnight/bomberman-kart/blob/v0.1.0/docs/STATUS.md) · [Checks and limitations](https://github.com/PipeKnight/bomberman-kart/blob/v0.1.0/docs/ACCEPTANCE.md)

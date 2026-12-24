@@ -17,7 +17,8 @@ import tempfile
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the portable Python does not add it
-from icons import png_size, read_icns, read_ico
+import icons
+from launcher_zip import open_zip
 from package import NAME, NEXT, PACKAGING, PROFILE, ROOT, ROUTES, TOOLS, VERSION, text
 from desktop import digest
 
@@ -44,7 +45,7 @@ def runtime(data):
 def windows_icon(exe):
     """The program holds the list of icon images that Explorer reads, and every image of icon.ico."""
     ico = (PACKAGING / "icon.ico").read_bytes()
-    images = read_ico(ico)
+    images = icons.read_ico(ico)
     need(struct.pack("<HHH", 0, 1, len(images)) + ico[6:18] in exe, "The Windows program has no icon list")
     need(all(image in exe for _, image in images), "The Windows program lacks an icon image")
     return f"Windows {', '.join(str(size) for size, _ in images)}"
@@ -66,9 +67,9 @@ def linux_icon(app, source):
     entry, = app.glob("*.desktop")
     name = next(line[5:] for line in entry.read_text(encoding="utf-8").splitlines() if line.startswith("Icon="))
     icon = (app / f"{name}.png").read_bytes()
-    need(png_size(icon) == (256, 256), f"{source}: wrong icon size")
+    need(icon == (PACKAGING / "icon.png").read_bytes(), f"{source}: another icon")
     need((app / ".DirIcon").read_bytes() == icon, f"{source}: .DirIcon is another picture")
-    return f"{source} 256"
+    return f"{source} {icons.png_size(icon)[0]}"
 
 
 def mac_icon(archive):
@@ -77,7 +78,7 @@ def mac_icon(archive):
     need(info["CFBundleShortVersionString"] == NEXT, "The macOS app names another version")
     icon = archive.read(f"{contents}Resources/{info.get('CFBundleIconFile', 'missing').removesuffix('.icns')}.icns")
     need(icon == (PACKAGING / "icon.icns").read_bytes(), "The macOS app has another icon")
-    return f"macOS {', '.join(map(str, read_icns(icon).values()))}"
+    return f"macOS {', '.join((str(size) for size, _ in icons.read_icns(icon)))}"
 
 
 def main():
@@ -98,27 +99,28 @@ def main():
              and text(PROFILE) == archive.read(PROFILE.name).replace(b"\r\n", b"\n"), "Easy Setup differs from the program or the profile")
     # Virus scanners distrust programs that carry a large compressed block. The files inside must stay readable for them.
     data = exe.read_bytes()
-    with zipfile.ZipFile(exe) as archive, zipfile.ZipFile(io.BytesIO(archive.read("runtime.zip"))) as inner:
+    with open_zip(exe) as archive, zipfile.ZipFile(io.BytesIO(archive.read("runtime.zip"))) as inner:
         need(all(f.compress_type == zipfile.ZIP_STORED for f in (*archive.infolist(), *inner.infolist())), "The program holds compressed files")
     entropy = -sum(n / len(data) * math.log2(n / len(data)) for n in collections.Counter(data).values())
     need(entropy < 6.5, f"The program looks packed: entropy {entropy:.2f} of 8")
     need(all(t.encode("utf-16-le") in data for t in ("CompanyName", "PipeKnight", "FileDescription", "LegalCopyright", VERSION + "\0", NEXT + ".0")), "Version details are missing")
     print(f"{exe.name}: {len(data)} bytes, nothing compressed inside, entropy {entropy:.2f} of 8, version details present")
-    icons = [windows_icon(data)]
+    icons.check(*((PACKAGING / f"icon.{kind}").read_bytes() for kind in ("png", "ico", "icns")))
+    found = [windows_icon(data)]
     with tempfile.TemporaryDirectory() as temp:
         with tarfile.open(paths[f"{NAME}-Linux-x64.tar.gz"]) as archive:
             archive.extractall(temp, filter="data")
-        icons.append(linux_app(Path(temp) / NAME, "tar.gz"))
+        found.append(linux_app(Path(temp) / NAME, "tar.gz"))
         if sys.platform == "linux":  # the AppImage unpacks itself
             image = paths[f"{NAME}-Linux-x64.AppImage"].resolve()
             image.chmod(0o755)
             subprocess.run([image, "--appimage-extract"], cwd=temp, check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, ARCH="x86_64"))
-            icons.append(linux_app(Path(temp) / "squashfs-root", "AppImage"))
+            found.append(linux_app(Path(temp) / "squashfs-root", "AppImage"))
     with zipfile.ZipFile(paths[f"{NAME}-macOS-arm64.zip"]) as archive:
-        icons.append(mac_icon(archive))
-    print("Icons, in pixels:", "; ".join(icons))
+        found.append(mac_icon(archive))
+    print("Icons, in pixels:", "; ".join(found))
     parts = {}
-    with zipfile.ZipFile(exe) as archive:
+    with open_zip(exe) as archive:
         parts["Windows"] = {n: archive.read(n) for n in archive.namelist() if not n.endswith("/")}
     with tarfile.open(paths[f"{NAME}-Linux-x64.tar.gz"]) as archive:
         prefix = f"{NAME}/support/"

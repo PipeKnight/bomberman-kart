@@ -1,5 +1,18 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · Cover art as the icon
+
+All packages carry the game's official cover as their icon instead of my drawing; [ICON.md](../packaging/ICON.md) names the owners and the
+source. `tools/check_artifacts.py` compares the icon inside every package with the files in `packaging/`, and `tools/icons.py` checks
+that these are whole and show the same picture.
+
+The Windows icon is now 222 KB. Python looks for the end of an archive only in the last 64 KB of a file, so it no longer found the support
+files inside the EXE. `tools/launcher_zip.py`, from my Tourist Trophy port, does. Players are not affected: the EXE reads its own files.
+
+Tested on Linux: the AppImage and the tarball built with the new icon start, and the complete check passes with them, with a trial
+EXE and macOS ZIP into which I had put the new icon by hand, and fails with the old files. The Windows and macOS packages have not been built
+with it yet.
+
 ## 2026-12-24 · The packages with a real disc
 
 **Linux.** The 0.1.0 AppImage of the trial build set the game up the way RecompLauncher does it: a wrong file is

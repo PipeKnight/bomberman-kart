@@ -65,3 +65,6 @@ The runtime is [ps2-native-recomp](https://github.com/exoteric33/ps2-native-reco
 ripsnort, exoteric33, Stilgear and AsuraSerph (MIT) to that revision; each file names its source. Achievements use
 [rcheevos](https://github.com/RetroAchievements/rcheevos). MIT licence. No code comes from other Bomberman Kart
 recompilation projects.
+
+The icon is the game's official cover art. It belongs to its owners, Hudson Soft and Konami, and is
+[not covered by the MIT licence](packaging/ICON.md).

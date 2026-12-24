@@ -55,7 +55,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libsdl2-dev ninja-build librsvg2-bin
+          sudo apt-get install -y libsdl2-dev ninja-build
       - name: Install build tools (macOS)
         if: runner.os == 'macOS'
         run: |
@@ -70,7 +70,7 @@ jobs:
         run: |
           mkdir -p local/check
           case "$RUNNER_OS" in
-            Windows) python -m zipfile -e local/packages/BombermanKart-Windows-x64.exe local/check/support ;;
+            Windows) python -B tools/launcher_zip.py local/packages/BombermanKart-Windows-x64.exe local/check/support ;;
             Linux) tar -xzf local/packages/BombermanKart-Linux-x64.tar.gz -C local/check
                    mv local/check/BombermanKart/support local/check/support ;;
             macOS) unzip -q local/packages/BombermanKart-macOS-arm64.zip -d local/check
