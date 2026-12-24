@@ -1,0 +1,169 @@
+diff --git a/host/keymap.cpp b/host/keymap.cpp
+index f82200f..0c3b7d3 100644
+--- a/host/keymap.cpp
++++ b/host/keymap.cpp
+@@ -166,6 +166,7 @@ const char *sharp_2d_word(int sharp) {
+     return kWords[sharp >= 0 && sharp <= 2 ? sharp : 1];
+ }
+ 
++std::string with_multitap(const std::string &file_text, bool on) { return with_line(file_text, "multitap", on ? "multitap = on" : "multitap = off"); }
+ std::string with_sharp_2d(const std::string &file_text, int sharp) { return with_line(file_text, "sharp2d", std::string("sharp_2d = ") + sharp_2d_word(sharp)); }
+ 
+ std::string with_headroom(const std::string &text, int db) {
+@@ -327,6 +328,13 @@ void parse(const std::string &text, Config &config, std::vector<std::string> &pr
+             else config.headroom_db = found;
+             continue;
+         }
++        if (name == "multitap") {
++            const std::string v = squash(value);
++            if (v == "on" || v == "1" || v == "yes") config.multitap = 1;
++            else if (v == "off" || v == "0" || v == "no") config.multitap = 0;
++            else bad("multitap is on or off, ignored");
++            continue;
++        }
+         if (name == "sharp2d") {
+             const std::string v = squash(value);
+             int found = -1;
+@@ -439,6 +447,10 @@ std::string default_file_text() {
+         "# before), sharp (the default: each texel keeps its colour, its edges stay smooth) or sharpest. Used when the game starts;\n"
+         "# the quick menu (F1) writes it here. PS2_SHARP_2D (0, 1, 2), when it is set, wins over this line.\n"
+         "# sharp_2d = sharp\n"
++        "#\n"
++        "# A multitap in controller port 1: up to four controllers are players 1 to 4 in games that support it. Read at the start;\n"
++        "# the quick menu (F1) writes it here. PS2_MULTITAP (0, 1), when it is set, wins over this line.\n"
++        "# multitap = off\n"
+         "\n# The picture pace, for a game that runs too fast because it moves on once per picture: 30 holds it to one new picture every\n"
+         "# second TV refresh, as a real PS2 shows it (20: every third). 60 or off turns it off, also for a game the program paces by\n"
+         "# itself. Used when the game starts. PS2_PACE, when it is set, wins over this line. When the log's last [pace] line says the game\n"
+diff --git a/host/keymap.hpp b/host/keymap.hpp
+index bebddbb..753890c 100644
+--- a/host/keymap.hpp
++++ b/host/keymap.hpp
+@@ -49,6 +49,7 @@ struct Config {
+     int look = -1;             // the picture look (F2) written in keys.ini, -1 when the file has no 'look' line
+     int scale = 0;             // the inner resolution (1 to 4 times the console's) used at the next start, 0 when the file has no 'scale' line
+     int headroom_db = 0;
++    int multitap = -1;         // a multitap in port 1 (players 1 to 4) at the next start: 0 no, 1 yes, -1 when the file has no line
+     int sharp_2d = -1;         // how upscaled 2D art is filtered (0 soft, 1 sharp, 2 sharpest) at the next start, -1 when the file has no line
+     std::string pace;          // the picture pace ('30', '60', 'off', ...; ps2/pace.hpp) used at the next start, "" when the file has no 'pace' line
+ };
+@@ -66,6 +67,7 @@ std::string with_scale(const std::string &file_text, int scale);
+ // the same for the 'sharp_2d' line (the quick menu's 2D art filter, used when the game starts the next time)
+ std::string with_headroom(const std::string &text, int db);
+ std::string with_sharp_2d(const std::string &file_text, int sharp);
++std::string with_multitap(const std::string &file_text, bool on);  // the same for the 'multitap' line
+ const char *sharp_2d_word(int sharp);  // "soft", "sharp", "sharpest"
+ 
+ const char *action_name(int action);  // the word used in keys.ini
+diff --git a/host/quickmenu.cpp b/host/quickmenu.cpp
+index 37fa56a..5bc66f1 100644
+--- a/host/quickmenu.cpp
++++ b/host/quickmenu.cpp
+@@ -107,11 +107,11 @@ constexpr const char *kFont[95] = {
+     "..... ..... .#... #.#.# ...#. ..... ..... .....",  // ~
+ };
+ 
+-constexpr int kEntries = 12;
++constexpr int kEntries = 13;
+ constexpr Command kCommands[kEntries] = {Command::resume,   Command::save,       Command::load, Command::look,        Command::scale,
+-                                         Command::sharp_2d, Command::reset_picture, Command::fullscreen, Command::headroom, Command::keys, Command::change_keys, Command::quit};
++                                         Command::sharp_2d, Command::reset_picture, Command::fullscreen, Command::headroom, Command::multitap, Command::keys, Command::change_keys, Command::quit};
+ // the program's key for the same thing, shown dim at the right end of the entry
+-constexpr const char *kKeys[kEntries] = {"F1", "F5", "F8", "F2", "", "", "", "F11", "", "", "", ""};
++constexpr const char *kKeys[kEntries] = {"F1", "F5", "F8", "F2", "", "", "", "F11", "", "", "", "", ""};
+ constexpr int kVisibleRows = 11;  // lines of the keys page shown at once; the page scrolls
+ constexpr int kKeysPageChars = 58;
+ 
+@@ -159,6 +159,9 @@ std::string entry_text(int i, const Values &v, bool quit_armed, bool confirm_pic
+     case Command::reset_picture: return confirm_picture ? "Reset filters?  Enter / Cross again" : "Reset picture filters";
+     case Command::fullscreen: return std::string("Full screen: ") + (v.fullscreen ? "on" : "off");
+     case Command::headroom: return "Mix headroom:  < " + std::to_string(v.headroom_db) + " dB >";
++    case Command::multitap:
++        if (v.multitap_locked) return std::string("Multitap: ") + (v.multitap_now ? "on" : "off") + " (set by PS2_MULTITAP)";
++        return std::string("Multitap (4 players):  < ") + (v.multitap_next ? "on" : "off") + " >" + (v.multitap_next != v.multitap_now ? "  at the next start" : "");
+     case Command::keys: return "Show keys";
+     case Command::change_keys: return "Change keys";
+     case Command::quit: return quit_armed ? "Really quit?  Enter / Cross again" : "Quit the game";
+@@ -269,7 +272,7 @@ Command Menu::choose() {
+ Command Menu::side() const {
+     if (page_ == Page::keys) return Command::none;
+     const Command c = kCommands[selected_];
+-    return c == Command::look || c == Command::scale || c == Command::sharp_2d || c == Command::fullscreen || c == Command::headroom ? c : Command::none;
++    return c == Command::look || c == Command::scale || c == Command::sharp_2d || c == Command::multitap || c == Command::fullscreen || c == Command::headroom ? c : Command::none;
+ }
+ 
+ bool Menu::select_at(int x, int y) {
+diff --git a/host/quickmenu.hpp b/host/quickmenu.hpp
+index 5ad7f64..243afa8 100644
+--- a/host/quickmenu.hpp
++++ b/host/quickmenu.hpp
+@@ -13,7 +13,7 @@
+ namespace quickmenu {
+ 
+ enum class Command {
+-    none, resume, save, load, look, scale, sharp_2d, reset_picture, fullscreen, headroom, keys, quit,
++    none, resume, save, load, look, scale, sharp_2d, multitap, reset_picture, fullscreen, headroom, keys, quit,
+     change_keys,   // the main menu's entry that opens the keys page (the menu switches page by itself)
+     key_edit,      // keys page: the highlighted line waits for a key (capturing() is true from now on)
+     pad_swap, pad_defaults,
+@@ -28,6 +28,7 @@ struct Values {
+     bool scale_locked = false;  // PS2_SCALE is set: keys.ini does not count
+     int sharp_now = 1, sharp_next = 1;  // the 2D art filter (0 soft, 1 sharp, 2 sharpest): this run's, and keys.ini's for the next start
+     bool sharp_locked = false;  // PS2_SHARP_2D is set
++    bool multitap_now = false, multitap_next = false, multitap_locked = false;  // four controllers through a multitap; locked: PS2_MULTITAP is set
+     int headroom_db = 0;
+     bool fullscreen = false;
+     // the keys page: one row per button (label and its keys, in the order of keys.ini) and a message line (what the last change did)
+diff --git a/host/window.cpp b/host/window.cpp
+index c0cc8df..ae1f2e3 100644
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -195,6 +195,8 @@ bool g_scale_locked = false;  // PS2_SCALE was set before the start: keys.ini do
+ // The filter of upscaled 2D art (PS2_SHARP_2D: 0 soft, 1 sharp, 2 sharpest), the same way: this run's and keys.ini's for the next start.
+ int g_sharp_now = 1, g_sharp_next = 1;
+ bool g_sharp_locked = false;
++// A multitap in port 1 (PS2_MULTITAP), the same way.
++bool g_multitap_now = false, g_multitap_next = false, g_multitap_locked = false;
+ // A short note drawn over the picture for a moment after the menu is closed ("Saved", "Loaded"): the menu asked for a quick save or load
+ bool g_note_wanted = false;  // a save or load was asked by the menu: the next message about it is shown over the picture
+ std::string g_note_text;  // not empty while the note is up
+@@ -1018,6 +1020,9 @@ void menu_paint(bool show_again = true) {
+         v.sharp_now = g_sharp_now;
+         v.sharp_next = g_sharp_next;
+         v.sharp_locked = g_sharp_locked;
++        v.multitap_now = g_multitap_now;
++        v.multitap_next = g_multitap_next;
++        v.multitap_locked = g_multitap_locked;
+         v.headroom_db = g_keys.headroom_db;
+     v.fullscreen = SDL_GetWindowFlags(g_window) & SDL_WINDOW_FULLSCREEN;
+         if (g_menu.on_keys_page()) {
+@@ -1239,6 +1244,17 @@ void menu_command(quickmenu::Command c, int step) {
+         set_notice("Resolution " + std::to_string(g_menu_scale) + "x on menu close" +
+                    (g_scale_locked ? " (launch settings still apply next time)" : ""));
+         break;
++    case Command::multitap:
++        if (g_multitap_locked) {
++            set_notice("The multitap is set by PS2_MULTITAP; remove it to choose here");
++            break;
++        }
++        g_multitap_next = !g_multitap_next;
++        g_keys.multitap = g_multitap_next;
++        rewrite_keys_file([](const std::string &t) { return keymap::with_multitap(t, g_multitap_next); }, "multitap");
++        set_notice(std::string("Multitap: ") + (g_multitap_next ? "on" : "off") + (g_multitap_next == g_multitap_now ? "" : ", used when the game starts the next time"));
++        std::fprintf(stderr, "[menu] multitap %s for the next start (this run: %s)\n", g_multitap_next ? "on" : "off", g_multitap_now ? "on" : "off");
++        break;
+     case Command::sharp_2d:
+         if (g_sharp_locked) {
+             set_notice("Text and menus are set by PS2_SHARP_2D; remove it to choose here");
+@@ -2243,6 +2259,11 @@ bool open_window(bool fullscreen) {
+     if (g_auto_scale.enabled) std::fprintf(stderr, "[video] Auto scale starts at 2x\n");
+     ps2::set_video_scale(static_cast<std::uint32_t>(g_scale_now));
+     // the 2D art filter the same way: PS2_SHARP_2D, else the 'sharp_2d' line of keys.ini, else sharp (gpu.cpp reads it at its start)
++    // PS2_MULTITAP, else the 'multitap' line of keys.ini, else no multitap; before the controllers are opened and the pads answer the game
++    g_multitap_locked = !ps2::os::env("PS2_MULTITAP").empty();
++    if (!g_multitap_locked && g_keys.multitap >= 0) ps2::os::set_env("PS2_MULTITAP", std::to_string(g_keys.multitap));
++    g_multitap_now = g_multitap_next = ps2::os::env("PS2_MULTITAP") == "1";
++    if (g_multitap_now) std::fprintf(stderr, "[pad] multitap in port 1: up to four controllers\n");
+     g_sharp_locked = !ps2::os::env("PS2_SHARP_2D").empty();
+     if (!g_sharp_locked && g_keys.sharp_2d >= 0) ps2::os::set_env("PS2_SHARP_2D", std::to_string(g_keys.sharp_2d));
+     g_sharp_now = ps2::os::env("PS2_SHARP_2D").empty() ? 1 : std::clamp(std::atoi(ps2::os::env("PS2_SHARP_2D").c_str()), 0, 2);

@@ -1,5 +1,31 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · Fixes shared with my other PS2 ports
+
+Thirteen patches from the other ports joined the stack: IOP loader stack and thread start, Path 3 transfers,
+palette history and prefix, dynamic delay slots, held textures, SSE4.1 for vector programs, stored vector kicks,
+exit without a window, achievements, the timing switch and the pedal range.
+
+Compared on the recorded Grand Prix race, frames 5190-9500, software GS, before (`ef05b6d2`) and after
+(`ca0b1375`): 44 of 44 pictures, the whole final state, the chip's sound and the cycle count
+(56,033,281,041) are identical. This race does not show what the fixes repair in other games; it
+shows that they cost nothing here.
+
+Left out on purpose:
+
+- `focus-input`: [riding-input.patch](../patches/riding-input.patch) already holds the same fix.
+- `gs-native32`, `z-parallel-draw`, `z-intel-dx12-draw`: a faster path for Intel graphics at 1x. They are
+  written against older drawing code, change speed only, and need an Intel card to check.
+
+New here, for every port:
+
+- [achievements-bracket-path.patch](../patches/achievements-bracket-path.patch): with square brackets in the
+  setup folder's name the achievements library was not found and the build stopped. A player setup in
+  such a folder showed it.
+- [state-version-message.patch](../patches/state-version-message.patch) no longer needs the multitap patch. Its notice for
+  quick loads is now [quick-load-version-notice.patch](../patches/quick-load-version-notice.patch).
+- [multitap-menu.patch](../patches/multitap-menu.patch): the F1 menu and `keys.ini` choose the multitap for the next start.
+
 ## 2026-12-24 · Tandem Battle with four controllers
 
 Classic mode's third game, where one player of a pair moves and the other places bombs, played from
