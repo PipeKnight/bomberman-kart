@@ -5,7 +5,7 @@
   "repo": "PipeKnight/bomberman-kart",
   "inputs": [{
     "id": "game",
-    "label": "Bomberman Kart PS2 disc (Europe, SLES-51302)",
+    "label": "Your PS2 disc image (ISO or BIN): Bomberman Kart, Europe (SLES-51302)",
     "formats": [{"type": "file", "extensions": ["iso", "bin"]}],
     "check": {"iso9660": "CDDATA0.DIG", "ids": ["SLES-51302"]}
   }],

@@ -1,5 +1,29 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · RecompLauncher profile
+
+[tools/check_profile.py](../tools/check_profile.py) plays the launcher's part with a package. On Linux, with SDL's dummy screen and
+the software renderer:
+
+- The setup step refuses a wrong file with the line the launcher needs to ask for it again, then finishes with 75
+  progress lines in under six minutes.
+- The game starts and ends normally with each of the thirteen setting choices.
+- The memory card and `keys.ini` lie where the profile says, so backups find them.
+
+| Launcher feature | Covered by the profile |
+| --- | --- |
+| Easy Setup | yes |
+| Settings in the Launcher | yes: display, picture format, resolution, controllers, layout |
+| Save Backups | yes: memory card and key settings, not quick saves |
+| Setup Step | yes |
+| Checks the Player's Copy | yes: serial SLES-51302 |
+| Mods | no |
+
+Five of six are declared. RecompLauncher itself has not run the profile, and the score on its card is unknown.
+
+A gap found meanwhile: the setup prepares 75 vector programs, but a four-player race needed six more and compiled
+them while playing. A longer preparation route is being tried.
+
 ## 2026-12-24 · A player's setup, and packages
 
 [tools/desktop.py](../tools/desktop.py) is what players start: it checks the disc, converts a raw image,

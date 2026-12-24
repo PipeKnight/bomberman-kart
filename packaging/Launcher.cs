@@ -15,7 +15,11 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Bomberman Kart Recomp")]
 [assembly: AssemblyProduct("Bomberman Kart Recomp")]
+[assembly: AssemblyDescription("Builds and starts Bomberman Kart from your own PlayStation 2 disc")]
+[assembly: AssemblyCompany("PipeKnight")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 PipeKnight, MIT licence")]
 [assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyFileVersion("0.1.0.0")]
 [assembly: AssemblyInformationalVersion("0.1.0-dev")]
 
 class Launcher {
@@ -144,7 +148,10 @@ class Launcher {
             string disc = Option(args, "--disc");
             if (disc == null) throw new ArgumentException("Expected --disc IMAGE");
             string wrong = WrongDisc(disc);
-            if (wrong != null) throw new InvalidDataException(wrong);
+            if (wrong != null) {
+                if (args.Contains("--prepare")) Console.WriteLine("wrong-input game " + wrong);  // RecompLauncher asks again
+                throw new InvalidDataException(wrong);
+            }
             if (args.Contains("--inspect-disc")) {
                 Console.WriteLine("SLES-51302");
                 return 0;

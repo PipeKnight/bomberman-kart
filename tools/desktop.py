@@ -30,6 +30,15 @@ ROUTES = {"grand-prix": 5600, "classic": 6000}
 RUNNER = "build/ps2run" + EXE
 
 
+class WrongDisc(ValueError):
+    pass
+
+
+def progress(part, text):
+    """RecompLauncher shows these lines during its setup step."""
+    print(f"progress {part:.2f} {text}", flush=True)
+
+
 def digest(path):
     value = hashlib.sha256()
     with path.open("rb") as file:
@@ -86,8 +95,8 @@ def warm(slot, command, compiler):
     env = environment(slot, compiler, "software")
     env.update(PS2_TEST_DRAW_EVERY="1000", PS2_VU_LIVE_PRIORITY="normal", PS2_VU_LIVE_JOBS="2")
     programs = 0
-    for name, frames in [*ROUTES.items(), ("reload", 1)]:
-        print(f"Preparing vector programs: {name}", flush=True)
+    for part, (name, frames) in zip((0.75, 0.87, 0.98), [*ROUTES.items(), ("reload", 1)]):
+        progress(part, f"Preparing vector programs: {name}")
         presses = []
         if name in ROUTES:
             for line in (ROOT / f"tests/{name}-pal.route").read_text().splitlines():
@@ -121,8 +130,11 @@ def setup(args):
     if not compiler:
         raise RuntimeError("Clang (clang++) is missing; the README names the tools each system needs")
     base = args.setup_dir
-    source = discs.Disc(args.disc)
-    serial, program, elf, _ = discs.identify(source)
+    try:
+        source = discs.Disc(args.disc)
+        serial, program, elf, _ = discs.identify(source)
+    except ValueError as error:
+        raise WrongDisc(error)
     key = hashlib.sha256(elf)
     key.update(backend.revision().encode())
     key.update(subprocess.check_output([compiler, "--version"]))
@@ -138,13 +150,23 @@ def setup(args):
         return slot, info, image, compiler
     if args.direct:
         raise RuntimeError("The game is not prepared yet, or its files changed; run --prepare")
-    print(f"{TITLE} {serial}", flush=True)
+    progress(0.01, f"Reading {TITLE} {serial}")
     discs.prepare(source, slot / "game", args.disc, image)
     (slot / "ready.json").unlink(missing_ok=True)
     symbols.functions(elf, slot / "game/entries.txt")
-    built = subprocess.run([sys.executable, "-B", ROOT / "tools/build.py", "--work", slot, "--downloads", base / "downloads", "--jobs", str(args.jobs),
-                            "--entries", slot / "game/entries.txt", "--cpu", args.cpu]).returncode
-    if built:
+    progress(0.03, "Translating the game")
+    with subprocess.Popen([sys.executable, "-B", ROOT / "tools/build.py", "--work", slot, "--downloads", base / "downloads", "--jobs", str(args.jobs),
+                           "--entries", slot / "game/entries.txt", "--cpu", args.cpu], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          text=True, encoding="utf-8", errors="replace") as build:
+        shown = 0.0
+        for line in build.stdout:
+            step = re.match(r"\[(\d+)/(\d+)\] ", line)
+            if not step:
+                print(line, end="", flush=True)
+            elif int(step[2]) > 80 and int(step[1]) / int(step[2]) >= shown + 0.01:  # the runner, not the small translator
+                shown = int(step[1]) / int(step[2])
+                progress(0.05 + 0.68 * shown, f"Compiling the game, {step[1]} of {step[2]}")
+    if build.returncode:
         raise RuntimeError("The game could not be built; the messages above say why")
     if (slot / "vu").exists():
         shutil.rmtree(slot / "vu")  # may hold a half-written library from an interrupted setup
@@ -235,5 +257,9 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except WrongDisc as error:
+        if "--prepare" in sys.argv:
+            print(f"wrong-input game {error}", flush=True)
+        sys.exit(f"{TITLE}: Error: {error}")
     except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as error:
         sys.exit(f"{TITLE}: Error: {error}")

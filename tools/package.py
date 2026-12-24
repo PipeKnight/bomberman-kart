@@ -55,7 +55,7 @@ def support(dest, work):
                       (f.suffix in (".cmake", ".cpp", ".hpp", ".wgsl", ".inc") or f.name in ("LICENSE", "NOTICE", "rcheevos-LICENSE.txt"))]
         with zipfile.ZipFile(dest / backend.BUNDLE.name, "w") as archive:  # fixed dates: the player's build stays valid
             for file in sorted(files, key=lambda f: f.relative_to(source).as_posix()):
-                archive.writestr(zipfile.ZipInfo(file.relative_to(source).as_posix()), text(file), compress_type=zipfile.ZIP_DEFLATED)
+                archive.writestr(zipfile.ZipInfo(file.relative_to(source).as_posix()), text(file), compress_type=zipfile.ZIP_STORED)
         if os.name == "nt":
             (dest / "portable.ps1").write_text(portable_installer(source), encoding="utf-8-sig")
     for name in ("LICENSE", "patches/LICENSE", *(f"tools/{t}.py" for t in TOOLS), *(f"tests/{r}-pal.route" for r in ROUTES)):
@@ -81,11 +81,15 @@ def smoke(program, temp):
 
 
 def windows(stage, app, output):
-    payload = shutil.make_archive(str(stage / "support"), "zip", app / "support")
+    payload = stage / "support.zip"
+    with zipfile.ZipFile(payload, "w", compression=zipfile.ZIP_STORED) as archive:  # readable for virus scanners
+        for file in sorted((app / "support").rglob("*")):
+            if file.is_file():
+                archive.write(file, file.relative_to(app / "support"))
     compiler = Path(os.environ["SystemRoot"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
     program = output / f"{NAME}-Windows-x64.exe"
     run(compiler, "/nologo", "/target:exe", "/platform:x64", "/optimize+", "/r:System.Windows.Forms.dll", "/r:System.IO.Compression.dll",
-        "/r:System.IO.Compression.FileSystem.dll", f"/resource:{payload},Support", f"/out:{program}", PACKAGING / "Launcher.cs")
+        "/r:System.IO.Compression.FileSystem.dll", f"/win32icon:{PACKAGING / 'icon.ico'}", f"/resource:{payload},Support", f"/out:{program}", PACKAGING / "Launcher.cs")
     bundle = output / f"{NAME}-Easy-Setup-Windows-x64.zip"
     with zipfile.ZipFile(bundle, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         archive.write(program, program.name)
