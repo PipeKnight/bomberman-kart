@@ -66,7 +66,23 @@ compiles or interprets one, and repeats a run that the queue paused. It needs th
 
 Checked: guest memory at frame 6380 is byte-identical to the recorded race played headless, at
 1x and 2x. One trial took five and a half minutes, 165 seconds of it a pause by the queue. It
-ran beside other jobs, so its figures say nothing; **no speed has been measured yet**.
+ran beside other jobs, so its figures say nothing.
+
+**First measurement**, 24 December 2026, 06:48-06:50, by the batch coordinator: eight E-cores at
+3.5 GHz, our other jobs paused, the graphics card (RTX 4000 SFF Ada) free, another project's
+jobs running on the separate P-cores. SSE2 build `63056565`, 1,194 frames each, drawing
+uncapped. A PAL frame has 20 ms.
+
+| Cores, scale | Average | 1% low | Worst frame | Over 20 ms |
+| --- | --- | --- | --- | --- |
+| 8, 1x | 111.8 fps | 98.0 fps | 10.35 ms | 0 |
+| 8, 2x | 88.9 fps | 73.0 fps | 18.62 ms | 0 |
+| 2, 1x | 81.5 fps | 47.9 fps | 22.67 ms | 13 |
+| 2, 2x | 68.8 fps | 45.6 fps | 24.06 ms | 16 |
+
+Eight E-cores hold full speed in this scene. Two miss it in about 1% of the frames; the cause
+is not examined. The card is far faster than a weak player's, presenting to a screen is left
+out, and other courses, later laps and split screen are not measured.
 
 ## 2026-12-24 · Second pad after loading a state at the start
 
