@@ -137,9 +137,11 @@ def macos(stage, app, output):
     (contents / "MacOS").mkdir(parents=True)
     (app / "support").rename(contents / "Resources")
     (contents / "Resources/AppRun").write_bytes(text(PACKAGING / "AppRun"))
+    shutil.copyfile(PACKAGING / "icon.icns", contents / "Resources/icon.icns")
+    run("iconutil", "-c", "iconset", "-o", stage / "check.iconset", contents / "Resources/icon.icns")  # Apple's own reader accepts it
     run("clang", "-arch", "arm64", "-mmacosx-version-min=15.0", "-Wall", "-Werror", PACKAGING / "MacLauncher.c", "-o", contents / "MacOS" / NAME)
     (contents / "Info.plist").write_bytes(plistlib.dumps({
-        "CFBundleName": f"{TITLE} Recomp", "CFBundleExecutable": NAME, "CFBundleIdentifier": "io.github.pipeknight.bomberman-kart",
+        "CFBundleName": f"{TITLE} Recomp", "CFBundleExecutable": NAME, "CFBundleIconFile": "icon", "CFBundleIdentifier": "io.github.pipeknight.bomberman-kart",
         "CFBundlePackageType": "APPL", "CFBundleShortVersionString": VERSION.split("-")[0], "CFBundleVersion": "1",
         "LSMinimumSystemVersion": "15.0"}))
     run("codesign", "--force", "--sign", "-", contents.parent)

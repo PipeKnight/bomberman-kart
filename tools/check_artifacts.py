@@ -4,14 +4,20 @@ import collections
 import hashlib
 import io
 import json
+import os
 import math
 from pathlib import Path
+import plistlib
+import struct
+import subprocess
 import sys
 import tarfile
+import tempfile
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the portable Python does not add it
-from package import NAME, PROFILE, ROOT, ROUTES, TOOLS, VERSION, text
+from icons import png_size, read_icns, read_ico
+from package import NAME, PACKAGING, PROFILE, ROOT, ROUTES, TOOLS, VERSION, text
 from desktop import digest
 
 EXPECTED = {"Windows-X64": (f"{NAME}-Windows-x64.exe", f"{NAME}-Easy-Setup-Windows-x64.zip"),
@@ -32,6 +38,33 @@ def runtime(data):
             need(".." not in name and (name in ("CMakeLists.txt", "LICENSE") or top in ("cmake", "runtime", "recomp", "host", "tests") and
                  (kind in ("cmake", "cpp", "hpp", "wgsl", "inc") or name.endswith(("/LICENSE", "/NOTICE", "/rcheevos-LICENSE.txt")))), f"Unexpected runtime file {name}")
         return {name: hashlib.sha256(archive.read(name)).hexdigest() for name in archive.namelist()}
+
+
+def windows_icon(exe):
+    """The program holds the list of icon images that Explorer reads, and every image of icon.ico."""
+    ico = (PACKAGING / "icon.ico").read_bytes()
+    images = read_ico(ico)
+    need(struct.pack("<HHH", 0, 1, len(images)) + ico[6:18] in exe, "The Windows program has no icon list")
+    need(all(image in exe for _, image in images), "The Windows program lacks an icon image")
+    return f"Windows {', '.join(str(size) for size, _ in images)}"
+
+
+def linux_icon(app, source):
+    """The menu entry names an icon that lies beside it, and file managers find the same one as .DirIcon."""
+    entry, = app.glob("*.desktop")
+    name = next(line[5:] for line in entry.read_text(encoding="utf-8").splitlines() if line.startswith("Icon="))
+    icon = (app / f"{name}.png").read_bytes()
+    need(png_size(icon) == (256, 256), f"{source}: wrong icon size")
+    need((app / ".DirIcon").read_bytes() == icon, f"{source}: .DirIcon is another picture")
+    return f"{source} 256"
+
+
+def mac_icon(archive):
+    contents = f"{NAME}.app/Contents/"
+    info = plistlib.loads(archive.read(contents + "Info.plist"))
+    icon = archive.read(f"{contents}Resources/{info.get('CFBundleIconFile', 'missing').removesuffix('.icns')}.icns")
+    need(icon == (PACKAGING / "icon.icns").read_bytes(), "The macOS app has another icon")
+    return f"macOS {', '.join(map(str, read_icns(icon).values()))}"
 
 
 def main():
@@ -58,6 +91,19 @@ def main():
     need(entropy < 6.5, f"The program looks packed: entropy {entropy:.2f} of 8")
     need(all(t.encode("utf-16-le") in data for t in ("CompanyName", "PipeKnight", "FileDescription", "LegalCopyright", VERSION)), "Version details are missing")
     print(f"{exe.name}: {len(data)} bytes, nothing compressed inside, entropy {entropy:.2f} of 8, version details present")
+    icons = [windows_icon(data)]
+    with tempfile.TemporaryDirectory() as temp:
+        with tarfile.open(paths[f"{NAME}-Linux-x64.tar.gz"]) as archive:
+            archive.extractall(temp, filter="data")
+        icons.append(linux_icon(Path(temp) / NAME, "tar.gz"))
+        if sys.platform == "linux":  # the AppImage unpacks itself
+            image = paths[f"{NAME}-Linux-x64.AppImage"].resolve()
+            image.chmod(0o755)
+            subprocess.run([image, "--appimage-extract"], cwd=temp, check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, ARCH="x86_64"))
+            icons.append(linux_icon(Path(temp) / "squashfs-root", "AppImage"))
+    with zipfile.ZipFile(paths[f"{NAME}-macOS-arm64.zip"]) as archive:
+        icons.append(mac_icon(archive))
+    print("Icons, in pixels:", "; ".join(icons))
     parts = {}
     with zipfile.ZipFile(exe) as archive:
         parts["Windows"] = {n: archive.read(n) for n in archive.namelist() if not n.endswith("/")}
@@ -68,7 +114,7 @@ def main():
         prefix = f"{NAME}.app/Contents/Resources/"
         parts["macOS"] = {n[len(prefix):]: archive.read(n) for n in archive.namelist() if n.startswith(prefix)}
         need(text(PROFILE) == archive.read(PROFILE.name), "The macOS profile differs")
-    extra = {"Windows": {"portable.ps1"}, "Linux": set(), "macOS": {"AppRun"}}
+    extra = {"Windows": {"portable.ps1"}, "Linux": set(), "macOS": {"AppRun", "icon.icns"}}
     sources = runtime(parts["Windows"]["runtime.zip"])
     for system, files in parts.items():
         need(set(files) == COMMON | extra[system], f"Unexpected contents for {system}: {sorted(set(files) ^ (COMMON | extra[system]))}")

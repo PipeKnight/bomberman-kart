@@ -1,5 +1,12 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · Icon in the macOS app
+
+The macOS app had no icon. It gets one now, in six sizes, drawn from the same `packaging/icon.svg` as the icons for Windows and
+Linux. `tools/icons.py` writes both icon files, and `tools/check_artifacts.py` looks for the icon in every finished
+package. Both come from the Racing Battle port, where they passed on all three systems. The packages of this game have not been
+built with them yet.
+
 ## 2026-12-24 · Setup with the portable Python for Windows
 
 Windows packages up to `d8134b5` could not set the game up. The portable Python that a player gets does not look for modules beside
@@ -8,7 +15,9 @@ notice, because it ran with the build machine's full Python. The Battle Gear 3 p
 
 `tools/build.py` adds its folder now. A unit test starts every tool with `python -I`, which behaves the same way; it
 fails with the old file. The setup itself uses `-I` on every system, and the Windows check runs with the portable
-Python that the package installs. That check has not run yet, and nobody has set the game up on Windows.
+Python that the package installs. [Run 51622099815](https://github.com/PipeKnight/bomberman-kart/actions/runs/51622099815)
+of `6c2e44b` passed on Windows, Linux and macOS, including that check and the comparison of the packages. It builds and
+starts a small made-up program without a disc. Nobody has set the game up on Windows or macOS.
 
 ## 2026-12-24 · Speed patches and exact lines
 

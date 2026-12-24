@@ -32,5 +32,7 @@ Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence
 - [x] Player setup from package files on Linux: raw image, build, vector programs, two starts (no screen)
 - [ ] Sound, music and movies checked by ear and against a console
 - [ ] Finished race on Windows in a window, driven by hand
-- [ ] Windows, Linux and macOS packages; Easy Setup
+- [x] Windows, Linux and macOS packages built from one commit and checked without a disc (`6c2e44b`)
+- [ ] Icon in all finished packages
+- [ ] The game set up and started from the Windows and macOS packages; Easy Setup
 - [ ] RecompLauncher: at least 5 of 6 features on the published card
