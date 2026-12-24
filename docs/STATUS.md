@@ -1,5 +1,34 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · Release build
+
+A manual start of the workflow with a version number builds the files of a release: the version without "-dev", one list of
+checksums and a signed statement of where the files come from. It publishes nothing. The version stands only in
+`tools/package.py`. The build comes from the Racing Battle port and has not run for this game yet.
+
+The Linux packages lacked `recomplauncher.json`, so RecompLauncher could not have used them. It lies at the top of the
+AppImage and the tarball now, and `tools/check_artifacts.py` looks for it in every download.
+
+## 2026-12-24 · Seven courses with four players
+
+Speed Race with four driven karts and two of the game's own, three laps each, software GS with the skip-draw switch, no window:
+
+| Course | First kart at the goal, frame |
+| --- | --- |
+| Joy Park | 16173 |
+| W-West | 16098 |
+| Jet Port | 10302 |
+| D-Island | 18317 |
+| Jurassic | 10474 |
+| Haunted | 17550 |
+| S-Castle | 16165 |
+
+The races start near frame 5420. I looked at pictures from the start, the middle and the finish of each race: the split screen is complete
+and players see GOAL on every course. No missing code. In W-West I stopped the run before all players were in. The menu of a fresh memory
+card offers these seven and Thebes; the others are locked.
+
+Speed Race, Challenge Games and Random Challenge all start with four players. I have not played the last two to a result.
+
 ## 2026-12-24 · Icon in the macOS app
 
 The macOS app had no icon. It gets one now, in six sizes, drawn from the same `packaging/icon.svg` as the icons for Windows and

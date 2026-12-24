@@ -17,6 +17,9 @@ Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence
 - [x] Save, full exit and reload (options and language)
 - [x] Whole Grand Prix cup with total result and podium; items used
 - [x] Save and reload a Time Attack record
+- [x] Seven courses raced with four players: Joy Park, W-West, Jet Port, D-Island, Jurassic, Haunted, S-Castle (software, headless)
+- [ ] Thebes and the courses that are locked at first
+- [ ] Challenge Games and Random Challenge played to a result
 - [ ] Auto Save; load a saved ghost
 - [x] Two-player battle race; each pad moves its own kart
 - [x] Wide mode in menus and at the race start (software, viewed at 16:9)
@@ -35,4 +38,4 @@ Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence
 - [x] Windows, Linux and macOS packages built from one commit and checked without a disc (`6c2e44b`)
 - [ ] Icon in all finished packages
 - [ ] The game set up and started from the Windows and macOS packages; Easy Setup
-- [ ] RecompLauncher: at least 5 of 6 features on the published card
+- [ ] RecompLauncher: at least 5 of 6 features on the published card; [five are claimed](LAUNCHER.md) and tested without it

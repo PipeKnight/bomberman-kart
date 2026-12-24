@@ -10,12 +10,12 @@
     "check": {"iso9660": "CDDATA0.DIG", "ids": ["SLES-51302"]}
   }],
   "prepare": {
-    "program": ["BombermanKart-Windows-x64.exe", "BombermanKart-Linux-x64.AppImage", "BombermanKart.app"],
+    "program": ["BombermanKart-Windows-x64.exe", "BombermanKart-Linux-x64.AppImage", "AppRun", "BombermanKart.app"],
     "args": ["--prepare", "--disc", "{input:game}", "--data-dir", "{data}", "--setup-dir", "{data}/cache/setup"],
     "label": "Compile the game from your disc and prepare its vector programs"
   },
   "start": {
-    "program": ["BombermanKart-Windows-x64.exe", "BombermanKart-Linux-x64.AppImage", "BombermanKart.app"],
+    "program": ["BombermanKart-Windows-x64.exe", "BombermanKart-Linux-x64.AppImage", "AppRun", "BombermanKart.app"],
     "args": ["--direct", "--disc", "{input:game}", "--data-dir", "{data}", "--setup-dir", "{data}/cache/setup"]
   },
   "settings": [

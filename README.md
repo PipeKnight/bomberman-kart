@@ -3,19 +3,34 @@
 An independent port of Bomberman Kart (ボンバーマンカート, Hudson Soft, 2001) for PlayStation 2. It compiles the game on
 your computer from your own disc and runs it in a window. It works with the European disc `SLES-51302` only.
 
-**There is no release yet.** On Linux whole races, a Grand Prix cup and the classic Bomberman mode have been
-finished with scripted controllers and no screen. Nobody has played it by hand, and Windows and macOS are untested. See
-[status](docs/STATUS.md) for what has been observed and [acceptance](docs/ACCEPTANCE.md) for what is open.
+Files are on the [Releases](https://github.com/PipeKnight/bomberman-kart/releases) page from v0.1.0 on.
+**Nobody has played the port by hand yet**; the table below says what was tested and how.
 
 No game data is included. You need an image of your own disc: `.iso`, or `.bin` with raw CD sectors.
 
-## Playing
+## What works, and what nobody has tested
+
+Everything was tested with programs that press the buttons, on Linux and without a screen.
+
+| | |
+| --- | --- |
+| Seen working | Seven courses raced with four players, a Grand Prix cup with podium, Time Attack with a saved record, Battle Race with two and four players, the classic Bomberman mode with two and four players |
+| Setup | From the files of the Linux package with a real disc image, and a start with each setting for RecompLauncher |
+| Not tested by hand | Screen, sound and films, real controllers |
+| Not tested with a disc | A real Windows PC and a Mac. There the packages were only built and started without the game |
+| Not played to a result | Challenge Games, Random Challenge |
+| Not seen | The courses that are locked at first, Auto Save, a loaded ghost |
+
+[Status](docs/STATUS.md) names the evidence, [acceptance](docs/ACCEPTANCE.md) what is open, and [launcher features](docs/LAUNCHER.md) what
+the RecompLauncher profile covers.
+
+## Download and play
 
 | System | File | Needed first |
 | --- | --- | --- |
-| Windows x64 | `BombermanKart-Windows-x64.exe`, or the Easy Setup ZIP for RecompLauncher | nothing; the first start downloads the build tools |
+| Windows x64 | `BombermanKart-Windows-x64.exe`, or `BombermanKart-Easy-Setup-Windows-x64.zip` for RecompLauncher | nothing; the first start downloads the build tools |
 | Linux x64 | `BombermanKart-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+, Clang, CMake, Ninja, curl, SDL2 development files |
-| macOS 15, Apple Silicon | `BombermanKart-macOS-arm64.dmg` | the same, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
+| macOS 15 or later, Apple Silicon | `BombermanKart-macOS-arm64.dmg`, or the `.zip` for RecompLauncher | the same, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
 
 Start it and choose your disc image. The first start builds the game, which takes several minutes and about 750 MB. Later
 starts go straight to the game. Memory card, keys, quick saves and logs are kept in the data folder:
