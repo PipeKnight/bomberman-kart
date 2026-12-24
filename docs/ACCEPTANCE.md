@@ -37,7 +37,7 @@ Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence
 - [ ] Sound, music and movies checked by ear and against a console
 - [ ] Finished race on Windows in a window, driven by hand
 - [x] Windows, Linux and macOS packages built from one commit and checked without a disc (`6c2e44b`)
-- [ ] The cover art as icon in all finished packages
+- [x] The cover art as icon in all finished packages
 - [x] Icon (the earlier drawing), version and launcher profile in all finished packages ([trial build of 0.1.0](https://github.com/PipeKnight/bomberman-kart/actions/runs/51643625973), `8957f79`)
 - [x] Setup from a real disc with the 0.1.0 AppImage, and a start with every launcher setting (no screen)
 - [x] Setup from a real disc with the Windows package's scripts, Python and compiler under Wine, `.iso` and raw `.bin`

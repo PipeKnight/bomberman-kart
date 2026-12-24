@@ -102,3 +102,4 @@ upstream-timer-wait.patch
 upstream-vu0-known-flushed.patch
 build-simd.patch
 exact-lines.patch
+host-uploads.patch

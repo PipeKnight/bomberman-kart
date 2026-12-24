@@ -1,5 +1,15 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · Slow uploads on some starts
+
+With an NVIDIA card under Linux, copying a frame's data to the card can become hundreds of times slower during some starts. The game then
+shows a picture every few seconds until it is restarted. I saw this in three of my other PS2 ports, not in this one, but it uses the same renderer.
+[host-uploads.patch](../patches/host-uploads.patch) from the Racing Battle port times these copies. When a large one is slow, the
+game changes over to buffers in ordinary memory and goes on. Until then everything works as before. Windows and macOS do not use it.
+
+In Racing Battle all pictures were the same with and without the changeover. For Bomberman Kart the patch applies cleanly; my
+comparison with this game was not finished when I wrote this.
+
 ## 2026-12-24 · Cover art as the icon
 
 All packages carry the game's official cover as their icon instead of my drawing; [ICON.md](../packaging/ICON.md) names the owners and the
@@ -10,8 +20,8 @@ The Windows icon is now 222 KB. Python looks for the end of an archive only in t
 files inside the EXE. `tools/launcher_zip.py`, from my Tourist Trophy port, does. Players are not affected: the EXE reads its own files.
 
 Tested on Linux: the AppImage and the tarball built with the new icon start, and the complete check passes with them, with a trial
-EXE and macOS ZIP into which I had put the new icon by hand, and fails with the old files. The Windows and macOS packages have not been built
-with it yet.
+EXE and macOS ZIP into which I had put the new icon by hand, and fails with the old files. GitHub has since built all packages
+from `5c332b8`, and the check passes with them.
 
 ## 2026-12-24 · The packages with a real disc
 
