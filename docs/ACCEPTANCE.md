@@ -22,7 +22,9 @@ Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence
 - [x] Wide mode in menus and at the race start (software, viewed at 16:9)
 - [x] Time Attack race with name entry
 - [x] Classic Bomberman match to its result; each of two pads moves its own bomber (software, headless)
-- [ ] Classic mode: Tag and Tandem Battle, other stages, three or four pads
+- [x] Classic Single Battle with four pads through a multitap (software, headless)
+- [ ] Classic mode: Tag and Tandem Battle, other stages; a match with three pads
+- [ ] Multitap: choose it without an environment variable; real controllers; four players in the kart modes
 - [ ] Sound, music and movies checked by ear and against a console
 - [ ] Finished race on Windows in a window, driven by hand
 - [ ] Windows, Linux and macOS packages; Easy Setup

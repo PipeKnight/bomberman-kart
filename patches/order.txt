@@ -72,3 +72,4 @@ test-driver.patch
 load-pads.patch
 test-skip-draw.patch
 texel-rounding.patch
+multitap.patch

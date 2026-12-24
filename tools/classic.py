@@ -58,8 +58,13 @@ class Bomber:
             yield 1 << BUTTON[name]
         yield from self.wait(5)
 
-    def survive(self, x, y):
+    def inward(self):
+        """From the start corner to the two cells that are always free."""
+        return 1 if self.home[0] < 10 else -1, 1 if self.home[1] < 8 else -1
+
+    def survive(self):
         """Bomb the wall beside the corner and hide round it; then walk up and down until the round ends."""
+        x, y = self.inward()
         if self.match.bomb:
             yield from self.walk(x, 0)
             yield from self.drop(self.match.bomb)
@@ -70,9 +75,10 @@ class Bomber:
             yield from self.walk(0, y if self.cell == self.home else -y)
             yield from self.wait(60)
 
-    def lose(self, x, y):
+    def lose(self, turn):
         """Walk out and back, then stay on an own bomb. Until a button has worked, try them in turn."""
-        yield from self.wait(450)
+        x, y = self.inward()
+        yield from self.wait(450 + 150 * turn)      # one after the other, to see each pad move its own bomber
         yield from self.walk(0, y)
         yield from self.walk(0, -y)
         for name in [self.match.bomb] if self.match.bomb else ["circle", "square", "triangle", "r1", "l1"]:
@@ -82,9 +88,9 @@ class Bomber:
 
 
 class Match:
-    def __init__(self, losers, bomb, idle, log):
-        self.losers, self.bomb, self.idle, self.log = losers, bomb, idle, log
-        self.pads = [Bomber(k, self) for k in (0, 1)]
+    def __init__(self, count, winners, bomb, idle, log):
+        self.winners, self.bomb, self.idle, self.log = winners, bomb, idle, log
+        self.pads = [Bomber(k, self) for k in range(count)]
         self.frame = self.round = 0
         self.since = self.over = self.pressed = None
 
@@ -93,18 +99,21 @@ class Match:
 
     def buttons(self, frame, players, running, target):
         self.frame = frame
-        alive = [bool(one["flg"] and not one["dead"]) for one in players[:2]]
+        alive = [bool(one["flg"] and not one["dead"]) for one in players[:len(self.pads)]]
+        winners = self.winners[self.round % len(self.winners)]
+        losers = [k for k in range(len(self.pads)) if k not in winners]
+        nobody = [0] * len(self.pads)
         for pad, one in zip(self.pads, players):
             pad.cell = one["cell"]
         if not running:
             self.since = None
-            return [0, 0]
+            return nobody
         if self.since is None:
             if not all(alive):
-                return [0, 0]
+                return nobody
             self.since, self.over = frame, None
             self.note(f"round {self.round + 1}")
-        if self.over is None and not all(alive):
+        if self.over is None and not (any(alive[k] for k in losers) and any(alive[k] for k in winners)):
             self.over = frame
             self.round += 1
             self.bomb = self.bomb or self.pressed
@@ -114,16 +123,15 @@ class Match:
                 self.since = None       # the next round has been set up
             wait = frame - self.over
             tap = wait > 300 and wait % 120 < 5 and max(one["wins"] for one in players) < target
-            return [1 << BUTTON["cross"] if tap else 0, 0]
+            return [1 << BUTTON["cross"] if tap else 0] + nobody[1:]
         if frame - self.since < 300:    # "Game start"
             for pad in self.pads:
                 pad.plan, pad.home = None, pad.cell
-            return [0, 0]
+            return nobody
         out = []
         for pad in self.pads:
             if pad.plan is None:
-                role = pad.lose if self.losers[self.round % len(self.losers)] == pad.k + 1 else pad.survive
-                pad.plan = role(*((1, 1) if pad.k == 0 else (-1, -1)))
+                pad.plan = pad.survive() if pad.k in winners else pad.lose(losers.index(pad.k))
             sent = next(pad.plan)
             out.append(0 if self.idle == pad.k + 1 else sent)
         return out
@@ -134,15 +142,17 @@ def main():
     p.add_argument("folder", type=Path)
     p.add_argument("--menu", default="", help="presses: FRAME:PAD:BUTTON:FRAMES,...")
     p.add_argument("--confirm", type=int, default=0, help="from this frame tap Cross on pad 1 until the match starts")
-    p.add_argument("--losers", default="", help="play: who stays on an own bomb in each round, e.g. 2,1,2,1,2")
+    p.add_argument("--winners", default="", help="play: who survives in each round, e.g. 1,2,1 or for teams 13,24,13; the others stay on "
+                                                 "an own bomb")
     p.add_argument("--bomb", default="", help="bomb button; empty: find it in the first round")
-    p.add_argument("--one-pad", action="store_true", help="never report a second controller")
+    p.add_argument("--pads", type=int, default=2, choices=(1, 2, 3, 4), help="controllers; 3 and 4 need PS2_MULTITAP=1")
     p.add_argument("--idle", type=int, default=0, help="leave this pad untouched, to test the assignment")
     args = p.parse_args()
     presses = [(int(a), int(b) - 1, BUTTON[c], int(d)) for a, b, c, d in (x.split(":") for x in args.menu.split(",") if x)]
     guest, seen, held = Guest(args.folder), {}, None
     with open(args.folder / "inputs.txt", "w") as inputs, open(args.folder / "classic.txt", "w", 1) as log:
-        match = Match([int(x) for x in args.losers.split(",")], args.bomb, args.idle, log) if args.losers else None
+        winners = [[int(x) - 1 for x in one] for one in args.winners.split(",") if one]
+        match = Match(args.pads, winners, args.bomb, args.idle, log) if winners else None
         while (frame := guest.frame()) is not None:
             game, players = look(guest)
             now = game | {f"P{k + 1}": one for k, one in enumerate(players)}
@@ -150,14 +160,14 @@ def main():
                 if seen.get(key) != value:
                     log.write(f"{frame} {key} {value}\n")
             seen = now
-            pads = [sum(1 << b for at, pad, b, length in presses if pad == k and at <= frame < at + length) for k in (0, 1)]
+            pads = [sum(1 << b for at, pad, b, length in presses if pad == k and at <= frame < at + length) for k in range(args.pads)]
             running = game["modes"][1] == 1
             if args.confirm and frame >= args.confirm and not running and not (match and match.round):
                 if (frame - args.confirm) % 120 < 5:
                     pads[0] |= 1 << BUTTON["cross"]
             if match:
                 pads = [a | b for a, b in zip(pads, match.buttons(frame, players, running, game["rules"][2]))]
-            pads = [(buttons, 128) for buttons in pads[:1 if args.one_pad else 2]]
+            pads = [(buttons, 128) for buttons in pads]
             guest.answer(pads)
             if pads != held:
                 held = pads

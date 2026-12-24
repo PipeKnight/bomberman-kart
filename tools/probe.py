@@ -34,6 +34,7 @@ def main():
     p.add_argument("--driver", default="pilot", choices=("pilot", "classic"), help="which driver --pilot starts")
     p.add_argument("--pilot-arg", action="append", default=[], help="option for tools/pilot.py, as --name=value")
     p.add_argument("rest", nargs="*", help="extra runner options after --")
+    p.add_argument("--window", action="store_true", help="run the window's code on SDL's dummy screen, e.g. with PS2_PAD_SCRIPT")
     args = p.parse_args()
     work = args.work.resolve()
     game = work / "game"
@@ -56,6 +57,8 @@ def main():
     if args.card:
         command += ["--memcard", args.card.resolve()]
     command += args.rest
+    if args.window:
+        command += ["--window"]
     env = {k: v for k, v in os.environ.items() if not k.startswith("PS2_")}
     env.update(PS2_EE_LIVE="0", PS2_NO_LOG_COPY="1", SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
     if args.gs == "cpu":

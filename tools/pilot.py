@@ -41,8 +41,8 @@ class Guest:
 
     def answer(self, pads):
         """No pads, or None for the first one: leave it to --press."""
-        if len(pads) > 1:
-            self.commands.write(b"S" + struct.pack("<HBB", *pads[1], 0))
+        for k, pad in enumerate(pads[1:], 1):       # 3 and 4 need PS2_MULTITAP=1 (patches/multitap.patch)
+            self.commands.write(b"S" + struct.pack("<HBB", *pad, k))
         self.commands.write(b"G" + struct.pack("<HBB", *pads[0], 0) if pads and pads[0] else b"N")
 
 

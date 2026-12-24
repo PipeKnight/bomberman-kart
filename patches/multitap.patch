@@ -1,0 +1,439 @@
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -114,8 +114,13 @@
+ // Only the emulation thread counts completed presents after device setup.
+ unsigned g_audio_start_frames = 0;
+ ps2sound::SoundPipe *g_pipe = nullptr;  // the game's sound: pushed by the emulation thread, played (and stretched) by the device thread, host/stretch.hpp
+-// the keyboard drives the first controller port along with the first game controller, a second one is player 2
+-SDL_GameController *g_pads[2] = {};
++// the keyboard drives the first controller port along with the first game controller, a second one is player 2; a multitap
++// (PS2_MULTITAP=1) makes room for players 3 and 4
++SDL_GameController *g_pads[4] = {};
++int pad_count() {
++    static const int count = ps2::os::env("PS2_MULTITAP") == "1" ? 4 : 2;
++    return count;
++}
+ // PS2_PAD_LOG=1 prints every change of what the two controller ports send to the game, and every rumble request
+ bool g_pad_log = false;
+ std::uint32_t g_tex_w = 0, g_tex_h = 0;
+@@ -176,7 +181,7 @@
+ SDL_Texture *g_menu_texture = nullptr;  // the panel for the SDL renderer (PS2_SDL_RENDERER=1)
+ int g_menu_texture_w = 0, g_menu_texture_h = 0;
+ Uint32 g_menu_opened_ticks = 0;
+-bool g_block_input[2] = {};
++bool g_block_input[4] = {};
+ bool g_background = false;
+ int g_stick_step[2] = {};  // the left stick moving the highlight: -1 up, 1 down, 0 near the middle
+ // The inner resolution (PS2_SCALE): the one of this run, and the one keys.ini holds for the next start (the menu changes that one).
+@@ -295,9 +300,9 @@
+ }
+ 
+ void rumble(int port) {
+-    static double last_strong[2] = {};
+-    static bool last_weak[2] = {};
+-    static Uint32 sent[2] = {};
++    static double last_strong[4] = {};
++    static bool last_weak[4] = {};
++    static Uint32 sent[4] = {};
+     SDL_GameController *pad = g_pads[port];
+     if (!pad) return;
+     const std::uint16_t motors = ps2::pad_rumble(port);
+@@ -335,18 +340,18 @@
+     const SDL_JoystickID id = SDL_JoystickGetDeviceInstanceID(device);
+     for (SDL_GameController *pad : g_pads)
+         if (pad && SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pad)) == id) return;
+-    for (int port = 0; port < 2; ++port)
++    for (int port = 0; port < pad_count(); ++port)
+         if (!g_pads[port]) {
+             g_pads[port] = SDL_GameControllerOpen(device);
+             if (g_pads[port]) std::fprintf(stderr, "[pad] %s (%s) in port %d\n", or_unknown(SDL_GameControllerName(g_pads[port])), pad_kind(g_pads[port]), port + 1);
+             else std::fprintf(stderr, "[pad] cannot open controller %d: %s\n", device, SDL_GetError());
+             return;
+         }
+-    std::fprintf(stderr, "[pad] %s is not used: both ports have a controller\n", or_unknown(SDL_GameControllerNameForIndex(device)));
++    std::fprintf(stderr, "[pad] %s is not used: every port has a controller\n", or_unknown(SDL_GameControllerNameForIndex(device)));
+ }
+ 
+ void close_pad(SDL_JoystickID id) {
+-    for (int port = 0; port < 2; ++port) {
++    for (int port = 0; port < pad_count(); ++port) {
+         SDL_GameController *&pad = g_pads[port];
+         if (!pad || SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pad)) != id) continue;
+         std::fprintf(stderr, "[pad] %s unplugged from port %d\n", or_unknown(SDL_GameControllerName(pad)), port + 1);
+@@ -818,7 +823,7 @@
+     const bool racing = triggers || (port == 0 && wheel::enabled());
+     const std::uint16_t left_trigger = racing ? kSquare : kL2;
+     const std::uint16_t right_trigger = racing ? kCross : kR2;
+-    static bool plugged[2] = {};
++    static bool plugged[4] = {};
+     SDL_GameController *pad = g_pads[port];
+     if (port > 0 && plugged[port] != (pad != nullptr)) {
+         plugged[port] = pad != nullptr;
+@@ -829,9 +834,9 @@
+     std::uint8_t lx = 0x80, ly = 0x80, rx = 0x80, ry = 0x80;
+     if (port == 0) read_keyboard(pressed, lx, ly, rx, ry);
+     // The trigger layout moves L2 and R2 to Back + bumper. Keep keyboard bits independent.
+-    static Uint32 select_since[2] = {}, select_tap_until[2] = {};
+-    static bool select_combo[2] = {};
+-    static std::uint16_t shifted[2] = {};
++    static Uint32 select_since[4] = {}, select_tap_until[4] = {};
++    static bool select_combo[4] = {};
++    static std::uint16_t shifted[4] = {};
+     if (!pad) {
+         select_since[port] = select_tap_until[port] = 0;
+         select_combo[port] = false;
+@@ -889,7 +894,7 @@
+         rumble(port);  // while the game waits its rumble is not sent again, so it stops after 200 ms
+     }
+     if (port == 0) wheel_force::poll(g_window, g_menu.is_open() || g_block_input[port], pressed, lx, r2, l2);
+-    static std::uint64_t last[2] = {~0ull, ~0ull};
++    static std::uint64_t last[4] = {~0ull, ~0ull, ~0ull, ~0ull};
+     const std::uint64_t state = pressed | (static_cast<std::uint64_t>(rx) << 16) | (static_cast<std::uint64_t>(ry) << 24) | (static_cast<std::uint64_t>(lx) << 32) |
+                                 (static_cast<std::uint64_t>(ly) << 40) | (static_cast<std::uint64_t>(l2) << 48) | (static_cast<std::uint64_t>(r2) << 56);
+     if (state == last[port]) return;
+@@ -1514,8 +1519,7 @@
+     }
+     window_stage("reading the controllers");
+     const auto after_events = ps2::hitch::on() ? ps2::hitch::Clock::now() : ps2::hitch::Clock::time_point{};
+-    poll_port(0);
+-    poll_port(1);
++    for (int port = 0; port < pad_count(); ++port) poll_port(port);
+     show_notice();
+     if (g_menu_redraw) menu_show_again();
+     if (ps2::hitch::on() && ps2::hitch::ms_since(after_events) > ps2::hitch::threshold_ms() / 3)
+--- a/runtime/include/ps2/system.hpp
++++ b/runtime/include/ps2/system.hpp
+@@ -171,7 +171,8 @@
+ void browser_yield();
+ std::uint64_t frames_run();
+ std::uint64_t primitives_drawn();
+-// pad 0 is the first controller port, pad 1 the second, which starts unplugged
++// pad 0 is the first controller port, pad 1 the second, which starts unplugged. With PS2_MULTITAP=1 pads 0 to 3 are the four slots of
++// a multitap in the first port; a recording (quick keys) holds the first two only
+ void set_pad_buttons(std::uint16_t pressed, int pad = 0);
+ void set_pad_axis(int axis, std::uint8_t value, int pad = 0);
+ void set_pad_pressure(int button, std::uint8_t value, int pad = 0);
+--- a/runtime/src/iop/sio2.cpp
++++ b/runtime/src/iop/sio2.cpp
+@@ -94,11 +94,13 @@
+ std::uint32_t g_index = 0;
+ std::uint32_t g_stat = 0;
+ std::deque<std::uint8_t> g_in, g_out;
+-Pad g_pads[2];
++Pad g_pads[2], g_more[2];  // players 1 and 2, and 3 and 4 behind a multitap
++std::uint8_t g_tap_slot[2] = {0, 0};  // the multitap's slot for controllers and the one for memory cards
++Pad &pad_of(int player) { return player < 2 ? g_pads[player] : g_more[player - 2]; }
+ // which ports the host has a controller in; kept out of save states so loading one does not unplug a pad
+-bool g_plugged[2] = {true, false};
+-bool g_saved_second = false;
+-Feel g_feel[2];
++bool g_plugged[4] = {true, false, false, false};
++bool g_saved[4] = {};
++Feel g_feel[4];
+ Card g_card;
+ Dma g_dma[2];
+ 
+@@ -121,8 +123,8 @@
+ }
+ 
+ void log_pad_command(int port, std::uint8_t cmd, const std::vector<std::uint8_t> &in, const Pad &p) {
+-    static std::uint64_t polls[2] = {};
+-    static int last_poll_mode[2] = {-1, -1};
++    static std::uint64_t polls[4] = {};
++    static int last_poll_mode[4] = {-1, -1, -1, -1};
+     const int mode = p.config ? kConfig : p.mode;
+     if (cmd == 0x42) {
+         ++polls[port];
+@@ -142,11 +144,12 @@
+ 
+ void controller(int port, std::size_t at, std::uint32_t out_size) {
+     const std::vector<std::uint8_t> in(g_in.begin(), g_in.end());
+-    if (port > 1 || !g_pads[port].connected || in.empty() || in[0] != 0x01) {
++    if (multitap()) port = port == 0 ? g_tap_slot[0] : 4;
++    if (port > 3 || !pad_of(port).connected || in.empty() || in[0] != 0x01) {
+         no_device();
+         return;
+     }
+-    Pad &p = g_pads[port];
++    Pad &p = pad_of(port);
+     Feel &f = g_feel[port];
+     const std::uint8_t cmd = in.size() > 1 ? in[1] : 0;
+     auto put = [&](std::size_t i, std::uint8_t v) {
+@@ -237,6 +240,26 @@
+     if (pad_log()) log_pad_command(port, cmd, in, p);
+ }
+ 
++// The multitap's own commands (first byte 0x21): 0x12 and 0x13 ask whether it is there, for controllers and for cards, and how many
++// slots it has; 0x21 and 0x22 choose the slot that the following controller or card commands reach. MTAPMAN sends all four through
++// port 2 of the chip, which shares the first connector with port 0, so the command tells them apart.
++void tap_command(std::size_t at, std::uint32_t out_size) {
++    const std::uint8_t cmd = g_in[1], slot = g_in.size() > 2 ? g_in[2] : 0;
++    const bool cards = cmd == 0x13 || cmd == 0x22, choose = cmd == 0x21 || cmd == 0x22, good = slot < 4;
++    std::uint8_t answer[7] = {0xFF, 0x80, 0x5A, 0x04, 0x00, 0x5A, 0xFF};
++    if (choose) {
++        if (good) g_tap_slot[cards] = slot;
++        answer[3] = 0;
++        answer[5] = good ? slot : 0x66;
++        answer[6] = good ? 0x5A : 0x66;
++    } else if (cmd != 0x12 && cmd != 0x13) {
++        no_device();
++        return;
++    }
++    for (std::uint32_t i = 0; i < out_size && i < sizeof answer; ++i) g_out[at + i] = answer[i];
++    if (pad_log()) std::fprintf(stderr, "[pad] multitap %s command %02X slot %u\n", cards ? "card" : "controller", cmd, slot);
++}
++
+ std::uint8_t xor_of(const std::uint8_t *p, std::size_t n) {
+     std::uint8_t v = 0;
+     for (std::size_t i = 0; i < n; ++i) v ^= p[i];
+@@ -679,7 +702,9 @@
+     for (std::uint32_t i = 0; i < out_size; ++i) g_out.push_back(0xFF);
+     if (g_index == 0) g_stat = 0x1100u;
+     const std::uint32_t device = g_ctrl2[port];
+-    if (port == 2) memory_card(at, out_size);
++    if (multitap() && (port == 0 || port == 2) && g_in.size() > 1 && g_in[0] == 0x21) tap_command(at, out_size);
++    else if (port == 2 && multitap() && g_tap_slot[1] != 0) no_device();
++    else if (port == 2) memory_card(at, out_size);
+     else if (device == 0x5FFFFu || device == 0x00030064u || port >= 2) no_device();
+     else controller(port, at, out_size);
+     g_in.clear();
+@@ -725,10 +750,11 @@
+     g_stat = 0;
+     g_in.clear();
+     g_out.clear();
+-    g_pads[0] = Pad{};
+-    g_pads[1] = Pad{};
+-    g_pads[0].connected = g_plugged[0];
+-    g_pads[1].connected = g_plugged[1];
++    g_tap_slot[0] = g_tap_slot[1] = 0;
++    for (int i = 0; i < 4; ++i) {
++        pad_of(i) = Pad{};
++        pad_of(i).connected = g_plugged[i];
++    }
+     for (Feel &f : g_feel) {
+         std::fill(std::begin(f.motors), std::end(f.motors), 0xFF);
+         f.rumble.store(0);
+@@ -977,24 +1003,29 @@
+ }
+ 
+ void set_buttons(int pad, std::uint16_t pressed_mask) {
+-    if (pad >= 0 && pad < 2) g_pads[pad].buttons = pressed_mask;
++    if (pad >= 0 && pad < 4) pad_of(pad).buttons = pressed_mask;
+ }
+ 
+ void set_axis(int pad, int axis, std::uint8_t value) {
+-    if (pad >= 0 && pad < 2 && axis >= 0 && axis < 4) g_pads[pad].axes[axis] = value;
++    if (pad >= 0 && pad < 4 && axis >= 0 && axis < 4) pad_of(pad).axes[axis] = value;
+ }
+ 
+ void set_pressure(int pad, int button, std::uint8_t value) {
+-    if (pad >= 0 && pad < 2 && button >= 0 && button < 16) g_feel[pad].pressure[button] = value;
++    if (pad >= 0 && pad < 4 && button >= 0 && button < 16) g_feel[pad].pressure[button] = value;
+ }
+ 
+ void set_connected(int pad, bool connected) {
+-    if (pad >= 0 && pad < 2) g_pads[pad].connected = g_plugged[pad] = connected;
++    if (pad >= 0 && pad < 4) pad_of(pad).connected = g_plugged[pad] = connected;
+ }
+ 
+-bool saved_second_pad() { return g_saved_second; }
++bool saved_pad(int pad) { return pad >= 0 && pad < 4 && g_saved[pad]; }
+ 
+-std::uint16_t rumble(int pad) { return pad >= 0 && pad < 2 ? g_feel[pad].rumble.load(std::memory_order_relaxed) : 0; }
++bool multitap() {
++    static const bool on = os::env("PS2_MULTITAP") == "1";
++    return on;
++}
++
++std::uint16_t rumble(int pad) { return pad >= 0 && pad < 4 ? g_feel[pad].rumble.load(std::memory_order_relaxed) : 0; }
+ 
+ }
+ 
+@@ -1010,10 +1041,18 @@
+     s.deque(g_in);
+     s.deque(g_out);
+     s.pod(g_pads);
++    if (s.version() >= 13) {
++        s.pod(g_more);
++        s.pod(g_tap_slot);
++    } else if (s.loading()) {
++        g_more[0] = g_more[1] = Pad{};
++        g_tap_slot[0] = g_tap_slot[1] = 0;
++    }
+     if (s.loading()) {
+-        g_saved_second = g_pads[1].connected;
+-        g_pads[0].connected = g_plugged[0];
+-        g_pads[1].connected = g_plugged[1];
++        for (int i = 0; i < 4; ++i) {
++            g_saved[i] = pad_of(i).connected;
++            pad_of(i).connected = g_plugged[i];
++        }
+         for (Feel &f : g_feel) {
+             std::copy(std::begin(kLibpadMotors), std::end(kLibpadMotors), f.motors);
+             f.rumble.store(0);
+--- a/runtime/src/iop/sio2.hpp
++++ b/runtime/src/iop/sio2.hpp
+@@ -21,7 +21,10 @@
+ void set_axis(int pad, int axis, std::uint8_t value);
+ void set_pressure(int pad, int button, std::uint8_t value);
+ void set_connected(int pad, bool connected);
+-bool saved_second_pad();  // the state loaded last had a pad in port 2
++bool saved_pad(int pad);  // the state loaded last had a controller there
++// PS2_MULTITAP=1: a multitap in controller port 1. Players 1 to 4 are its slots A to D and port 2 is empty; without it players 1 and 2 are
++// the two ports. The first memory card stays in its slot A.
++bool multitap();
+ std::uint16_t rumble(int pad);
+ void flush_cards();
+ void flush_cards_now(bool hurry);
+--- a/runtime/src/system.cpp
++++ b/runtime/src/system.cpp
+@@ -166,7 +166,7 @@
+ 
+ // PS2_DRIVE=<commands>,<replies>: a test driver in another process, one exchange per video frame over two named pipes. The
+ // runner sends the frame number (u64). The driver answers with any number of 'R' <u32 address> <u32 bytes>, each returning guest
+-// memory, or 'S' <u16 buttons> <u8 left stick x> <u8 0>, which plugs in and sets the second pad, then ends the frame with
++// memory, or 'S' <u16 buttons> <u8 left stick x> <u8 pad>, which plugs in and sets pad 2 (<pad> 0), 3 or 4 (<pad> 2 or 3), then ends with
+ // 'G' <u16 buttons> <u8 left stick x> <u8 0>, the first pad, or 'N', which leaves the pads to --press and --axis. Guest time
+ // stands still meanwhile, so equal answers give equal runs.
+ void drive_pad() {
+@@ -191,8 +191,8 @@
+         } else if (command == 'G' || command == 'S') {
+             good = std::fread(words, 4, 1, in) == 1;
+             if (!good) break;
+-            const int pad = command == 'S';
+-            if (pad) set_pad_connected(1, true);
++            const int named = static_cast<int>(words[0] >> 24), pad = command == 'S' ? std::max(1, named) : 0;
++            if (pad) set_pad_connected(pad, true);
+             set_pad_buttons(static_cast<std::uint16_t>(words[0]), pad);
+             set_pad_axis(2, static_cast<std::uint8_t>(words[0] >> 16), pad);
+             if (!pad) return;
+@@ -232,10 +232,10 @@
+ }
+ 
+ std::mutex g_pad_lock;
+-PadSample g_pad_in[2];
++PadSample g_pad_in[4];
+ unsigned g_pad_dirty = 0;  // ports whose state the host changed since the last frame
+ bool g_pads_latched = false;       // a frame has taken over the host's pads
+-std::uint64_t g_second_until = 0;  // port 2 is plugged in because the loaded state had a pad there, until this frame
++std::uint64_t g_kept_until[4] = {};  // this pad is plugged in because the loaded state had it, until this frame
+ 
+ void pad_init() {
+     static const bool once = [] {
+@@ -246,24 +246,29 @@
+ }
+ 
+ void latch_pads() {
+-    PadSample pads[2];
++    PadSample pads[4];
+     unsigned apply;
+     {
+         std::lock_guard<std::mutex> hold(g_pad_lock);
+         pad_init();
+         g_pads_latched = true;
+-        if (g_second_until && g_frames >= g_second_until) {
+-            g_second_until = 0;
+-            g_pad_in[1].connected = false;
+-            g_pad_dirty |= 2;
+-        }
+-        pads[0] = g_pad_in[0];
+-        pads[1] = g_pad_in[1];
++        for (int p = 1; p < 4; ++p)
++            if (g_kept_until[p] && g_frames >= g_kept_until[p]) {
++                g_kept_until[p] = 0;
++                g_pad_in[p].connected = false;
++                g_pad_dirty |= 1u << p;
++            }
++        std::copy(std::begin(g_pad_in), std::end(g_pad_in), pads);
+         apply = g_pad_dirty;
+         g_pad_dirty = 0;
+     }
+-    quick::pads_hook(pads, apply);
+-    for (int p = 0; p < 2; ++p) {
++    PadSample first[2] = {pads[0], pads[1]};
++    unsigned changed = apply & 3u;
++    quick::pads_hook(first, changed);
++    pads[0] = first[0];
++    pads[1] = first[1];
++    apply = (apply & ~3u) | changed;
++    for (int p = 0; p < 4; ++p) {
+         if (!(apply & (1u << p))) continue;
+         iop::sio2::set_buttons(p, pads[p].buttons);
+         for (int a = 0; a < 4; ++a) iop::sio2::set_axis(p, a, pads[p].axes[a]);
+@@ -583,7 +588,7 @@
+ namespace {
+ 
+ constexpr char kStateMagic[8] = {'P', 'S', '2', 'S', 'T', 'A', 'T', 'E'};
+-constexpr std::uint32_t kStateVersion = 12;
++constexpr std::uint32_t kStateVersion = 13;
+ 
+ std::function<void()> event_action(int id, std::uint64_t at) {
+     if (id == hw::kEventVblank) return vblank;
+@@ -656,6 +661,7 @@
+     // 10 adds the picture pace's last picture and a hold that is due (kernel.cpp, ps2/pace.hpp).
+     // 11 preserves a VU0 program waiting for a VI write from the EE.
+     // 12 restores the previous reverb step for the first stereo sample after load.
++    // 13 adds controllers 3 and 4 and the multitap's chosen slots.
+     if (version != kStateVersion && !(s.loading() && (version >= 4 && version < kStateVersion))) throw std::runtime_error("state file from another version");
+     s.set_version(version);
+     s.tag("ee");
+@@ -722,14 +728,15 @@
+             // and is not now would stay down until the next change. Give it the host's pads at the next frame.
+             std::lock_guard<std::mutex> hold(g_pad_lock);
+             pad_init();
+-            g_pad_dirty = 3;
++            g_pad_dirty = 15;
+             // At the start of the program the host has not looked for its controllers yet, and a game may drop player 2 for a single
+-            // frame without a pad. Keep the state's second pad, untouched, until the host reports one; without a report for 120
++            // frame without a pad. Keep the state's other pads, untouched, until the host reports one; without a report for 120
+             // frames there is none.
+-            if (!g_pads_latched && !g_pad_in[1].connected && iop::sio2::saved_second_pad()) {
+-                g_pad_in[1].connected = true;
+-                g_second_until = g_frames + 120;
+-                iop::sio2::set_connected(1, true);
++            for (int p = 1; p < 4 && !g_pads_latched; ++p) {
++                if (g_pad_in[p].connected || !iop::sio2::saved_pad(p)) continue;
++                g_pad_in[p].connected = true;
++                g_kept_until[p] = g_frames + 120;
++                iop::sio2::set_connected(p, true);
+             }
+         }
+         g_resumed = true;
+@@ -1542,21 +1549,21 @@
+ std::uint64_t primitives_drawn() { return gs::primitives_drawn(); }
+ // The host's pad state waits in g_pad_in until the next frame (latch_pads); only the values that change mark a port as changed.
+ void set_pad_buttons(std::uint16_t pressed, int pad) {
+-    if (pad < 0 || pad > 1) return;
++    if (pad < 0 || pad > 3) return;
+     std::lock_guard<std::mutex> hold(g_pad_lock);
+     pad_init();
+     if (g_pad_in[pad].buttons != pressed) g_pad_dirty |= 1u << pad;
+     g_pad_in[pad].buttons = pressed;
+ }
+ void set_pad_axis(int axis, std::uint8_t value, int pad) {
+-    if (pad < 0 || pad > 1 || axis < 0 || axis > 3) return;
++    if (pad < 0 || pad > 3 || axis < 0 || axis > 3) return;
+     std::lock_guard<std::mutex> hold(g_pad_lock);
+     pad_init();
+     if (g_pad_in[pad].axes[axis] != value) g_pad_dirty |= 1u << pad;
+     g_pad_in[pad].axes[axis] = value;
+ }
+ void set_pad_pressure(int button, std::uint8_t value, int pad) {
+-    if (pad < 0 || pad > 1 || (button != 8 && button != 9 && button != 14 && button != 15)) return;
++    if (pad < 0 || pad > 3 || (button != 8 && button != 9 && button != 14 && button != 15)) return;
+     std::lock_guard<std::mutex> hold(g_pad_lock);
+     pad_init();
+     PadSample &input = g_pad_in[pad];
+@@ -1572,10 +1579,10 @@
+     slot = value;
+ }
+ void set_pad_connected(int pad, bool connected) {
+-    if (pad < 0 || pad > 1) return;
++    if (pad < 0 || pad > 3) return;
+     std::lock_guard<std::mutex> hold(g_pad_lock);
+     pad_init();
+-    if (pad == 1) g_second_until = 0;
++    g_kept_until[pad] = 0;
+     if (g_pad_in[pad].connected != connected) g_pad_dirty |= 1u << pad;
+     g_pad_in[pad].connected = connected;
+ }

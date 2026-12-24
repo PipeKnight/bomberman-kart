@@ -1,5 +1,31 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · Four controllers with a multitap
+
+The runtime had no multitap. [multitap.patch](../patches/multitap.patch) adds one in port 1,
+switched on with `PS2_MULTITAP=1`: 1P to 4P are its slots A to D, as this game expects. The
+game's own MTAPMAN driver finds it and sets up all four controllers. The window takes up to four
+game controllers then. It is off by default, and a player has to set the variable.
+
+**Single Battle with four pads**, from a cold boot without a card, software GS with the
+skip-draw switch: 1P to 4P human, 3 match points. 4P won 3-1 after four rounds (3P won the
+second); the winner screen shows at frame 13140 ([inputs](../tests/classic-four-pads.inputs),
+[captures](../tests/classic-four-pads-software.sha256)). Three pads each walk and bomb in turn
+while the fourth hides, and only the bomber of the pad in use moves. The rounds are staged. No
+missing code. With three pads the player menu shows 1P to 3P human and slot 4 as a CPU player;
+I did not play that match.
+
+**Window code**, SDL's dummy screen and virtual controllers: four of them became 1P to 4P. Two
+of them plugged in after loading the player-menu state kept 2P on; the runner before the fix below
+switched it off. No real controller or real screen was used.
+
+**Without the multitap** the two-pad match replays as before; its pictures differ only by the
+dots fixed below (99.79% equal at least), and its captures are renewed.
+
+**Limits.** Saved states now have version 13: older states load, but older builds cannot load
+new ones. Quick-key recordings hold the first two pads only. Memory cards in slots B to D are
+absent. Four players in the kart modes are untested.
+
 ## 2026-12-24 · Stray pixels on the classic screens: our rounding, fixed
 
 The coloured dots on the score table and the winner screen were a fault of the shared
@@ -74,9 +100,7 @@ player table holds controller 0 for 1P and 1 for 2P in all five rounds. Circle d
 with two CPU bombers that moved and bombed. Loading a state inside the player menu
 switched 2P off; the entry above fixes that.
 
-**Open.** The [captures](../tests/classic-match-software.sha256) still show the dots that the entry above
-fixes. Tag and Tandem Battle, other stages,
-three or four pads, sound in this mode.
+**Open.** Tag and Tandem Battle, other stages, sound in this mode.
 
 ## 2026-12-24 · Shorter software runs for tests
 
