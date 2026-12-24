@@ -7,8 +7,11 @@ shows a picture every few seconds until it is restarted. I saw this in three of 
 [host-uploads.patch](../patches/host-uploads.patch) from the Racing Battle port times these copies. When a large one is slow, the
 game changes over to buffers in ordinary memory and goes on. Until then everything works as before. Windows and macOS do not use it.
 
-In Racing Battle all pictures were the same with and without the changeover. For Bomberman Kart the patch applies cleanly; my
-comparison with this game was not finished when I wrote this.
+Tested with the published 0.1.0 AppImage: it set the game up from a real disc and started it with every launcher setting. The runner it built then
+drove 2,000 frames of a Grand Prix race on an NVIDIA card under Linux at 4x three times: normally, with a changeover forced after 200 large
+uploads, and with all uploads through ordinary memory. All 21 captures and the final state are the same in the three runs, and the
+same as without the patch. The slow start itself did not happen in these runs, so for this game only the forced changeover is tested. That comparison
+ended after the release was already out.
 
 ## 2026-12-24 · Cover art as the icon
 
