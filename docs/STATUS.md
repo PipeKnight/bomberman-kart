@@ -1,5 +1,25 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · Stray pixels on the classic screens: our rounding, fixed
+
+The coloured dots on the score table and the winner screen were a fault of the shared
+renderers, not of the game's data. The dot at 84,229 on the winner screen comes from primitive
+46 of its frame, a 104x40 textured piece whose first row reads texel row 112. That row is empty
+in the game's texture; row 111 holds the bottom of another letter. Both renderers add three
+weighted corner values whose weights sum to 1 only nearly, so 112 became 111.99999 and read
+row 111. [texel-rounding.patch](../patches/texel-rounding.patch) rounds texel coordinates of
+triangles to 1/4096 texel, in the software renderer and in both shaders for the graphics card.
+
+| Winner screen, one state | Pixels more than 16 apart |
+| --- | --- |
+| Software against graphics card, before | 182 |
+| Software before against after | 127 |
+| Graphics card before against after | 103 |
+| Software against graphics card, after | 0 |
+
+A driven race (810 frames, software) keeps identical pictures and guest memory. Pieces with
+perspective coordinates (STQ) are not rounded; I have not seen dots on them. Checked at 1x only.
+
 ## 2026-12-24 · A timing script for the race start
 
 [tools/perf.py](../tools/perf.py) times 1,200 frames from the start of the Grand Prix race on
@@ -54,8 +74,8 @@ player table holds controller 0 for 1P and 1 for 2P in all five rounds. Circle d
 with two CPU bombers that moved and bombed. Loading a state inside the player menu
 switched 2P off; the entry above fixes that.
 
-**Open.** Single coloured pixels on the score table and the winner screen, also when fully drawn;
-I have not compared them with the GPU path or a console. Tag and Tandem Battle, other stages,
+**Open.** The [captures](../tests/classic-match-software.sha256) still show the dots that the entry above
+fixes. Tag and Tandem Battle, other stages,
 three or four pads, sound in this mode.
 
 ## 2026-12-24 · Shorter software runs for tests
