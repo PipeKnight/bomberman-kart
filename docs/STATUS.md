@@ -1,5 +1,19 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · A timing script for the race start
+
+[tools/perf.py](../tools/perf.py) times 1,200 frames from the start of the Grand Prix race on
+Joy Park A, with all 12 karts and the recorded drive: at 1x and 2x, on every core it is
+allowed and on two of them. It prints average, 1% low, median, 95%, 99% and worst frame and
+the frames over 20 ms (50 Hz), and leaves each frame's figures in `local/perf/*/frames.txt`.
+Unmeasured runs first fill the vector-program folder; the script stops if a measured run
+compiles or interprets one, and repeats a run that the queue paused. It needs the state
+`local/runs/race1/state.bin` (frame 5190).
+
+Checked: guest memory at frame 6380 is byte-identical to the recorded race played headless, at
+1x and 2x. One trial took five and a half minutes, 165 seconds of it a pause by the queue. It
+ran beside other jobs, so its figures say nothing; **no speed has been measured yet**.
+
 ## 2026-12-24 · Second pad after loading a state at the start
 
 A program that starts from a saved state runs its first frame before the window has reported
