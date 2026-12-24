@@ -31,6 +31,7 @@ def main():
     p.add_argument("--vu", choices=("interpret", "compile"), help="default: compile with vulkan, else interpret")
     p.add_argument("--sound", action="store_true", help="save the sound chip output as chip.wav")
     p.add_argument("--pilot", action="store_true", help="let tools/pilot.py drive")
+    p.add_argument("--driver", default="pilot", choices=("pilot", "classic"), help="which driver --pilot starts")
     p.add_argument("--pilot-arg", action="append", default=[], help="option for tools/pilot.py, as --name=value")
     p.add_argument("rest", nargs="*", help="extra runner options after --")
     args = p.parse_args()
@@ -75,7 +76,7 @@ def main():
         for name in ("commands", "replies"):
             os.mkfifo(out / name)
         env["PS2_DRIVE"] = f"{out / 'commands'},{out / 'replies'}"
-        pilot = subprocess.Popen([sys.executable, "-B", ROOT / "tools/pilot.py", out, *args.pilot_arg])
+        pilot = subprocess.Popen([sys.executable, "-B", ROOT / f"tools/{args.driver}.py", out, *args.pilot_arg])
     with (out / "boot.log").open("wb") as log:
         try:
             code = subprocess.run([str(c) for c in command], env=env, stdout=log, stderr=subprocess.STDOUT,

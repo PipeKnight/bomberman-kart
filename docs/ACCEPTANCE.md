@@ -21,7 +21,8 @@ Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence
 - [x] Two-player battle race; each pad moves its own kart
 - [x] Wide mode in menus and at the race start (software, viewed at 16:9)
 - [x] Time Attack race with name entry
-- [ ] Controller assignments kept in classic Bomberman mode
+- [x] Classic Bomberman match to its result; each of two pads moves its own bomber (software, headless)
+- [ ] Classic mode: Tag and Tandem Battle, other stages, three or four pads
 - [ ] Sound, music and movies checked by ear and against a console
 - [ ] Finished race on Windows in a window, driven by hand
 - [ ] Windows, Linux and macOS packages; Easy Setup

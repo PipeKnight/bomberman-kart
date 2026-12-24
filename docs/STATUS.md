@@ -1,5 +1,30 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · Classic Bomberman match with two controllers
+
+From a state on the title screen (no card, software GS with the skip-draw switch): Bomberman →
+Single Battle, 1P and 2P human, both CPU slots off, standard stage, 3 match points, 3:00. Five
+rounds ended 3-2 for 1P, with the score table after each round and the winner screen
+(Retry, Battle Menu, Quit) at frame 13440. No missing code in 12,700 frames.
+[tools/classic.py](../tools/classic.py) presses the pads
+([inputs](../tests/classic-match.inputs), [captures](../tests/classic-match-software.sha256)).
+
+**Each pad moves its own bomber.** In every round one pad bombs a wall and hides, the other
+walks and stays on its own bomb; the roles alternate. In round 1 the white bomber changed cell
+only on pad 1 presses, and the black one stayed for 760 frames until pad 2 pressed. The game's
+player table holds controller 0 for 1P and 1 for 2P in all five rounds. Circle drops a bomb.
+
+**Control.** The recorded inputs replayed with every frame drawn, through round 1 to frame
+7500: all 77 pictures identical. Rounds 2-5 were not drawn in full.
+
+**Seen.** The rounds are staged: nobody fights the other player. A separate run entered a round
+with two CPU bombers that moved and bombed. After loading a state inside the player menu, 2P is
+off, because the second pad is missing for the first frame; start before that menu.
+
+**Open.** Single coloured pixels on the score table and the winner screen, also when fully drawn;
+I have not compared them with the GPU path or a console. Tag and Tandem Battle, other stages,
+three or four pads, sound in this mode.
+
 ## 2026-12-24 · Shorter software runs for tests
 
 The [skip-draw switch](../patches/test-skip-draw.patch) comes from the Racing Battle project
@@ -140,8 +165,8 @@ on an RTX 4000 SFF Ada against the software GS at 1×: 99.33–99.38% of colour 
 mean difference 0.05 of 255, largest 8 in five frames and 48 in one (0.002% of values over
 8). `tools/compare.py` repeats this.
 
-**Open.** Items, later cup races and the cup result; time attack, battle, second
-controller, classic Bomberman mode; the picture in Wide mode; other GPUs; real-time speed. The interpreted software path is slow in races, so use
+**Open.** Other GPUs; real-time speed. (Items, the cup, time attack, battle, the second
+controller, classic mode and Wide have later entries above.) The interpreted software path is slow in races, so use
 `--gs vulkan` or `--vu compile`.
 
 **Next.** Build for Windows and drive a race in a window, then a battle race with a second

@@ -1,0 +1,167 @@
+"""Test driver for the classic Bomberman mode: menu presses for two pads, a planned match and a log of what the game does.
+
+Runs beside the game through the PS2_DRIVE hook like tools/pilot.py; start it with tools/probe.py --driver classic.
+It only reads guest memory. Addresses come from the debug section of SLES_513.02 (bgmenu.c, harsys.c).
+Every input goes to inputs.txt, which tools/pilot.py --replay can send again.
+"""
+import argparse
+from pathlib import Path
+import struct
+
+from pilot import BUTTON, Guest
+
+PLAYERS, SIZE = 0x290910, 0x1A8       # ng_player_data
+MENU, SETTINGS = 0x2949A0, 0x28CA50   # bg_menu_data, stdt
+MODES = 0x277A54, 0x2778E0            # game_mode, BombGameMode
+SIDES = {(1, 0): "right", (-1, 0): "left", (0, 1): "down", (0, -1): "up"}
+
+
+def look(guest):
+    settings = guest.read(SETTINGS, "34h")
+    modes = tuple(guest.read(a, "h")[0] for a in MODES)
+    raw, players = guest.block(PLAYERS, 4 * SIZE), []
+    for k in range(4):
+        one = raw[k * SIZE:(k + 1) * SIZE]
+        flg, pad, com, kind = struct.unpack_from("<4h", one)
+        node, = struct.unpack_from("<I", one, 0x150)
+        cell = guest.read(node + 0xA, "2h") if flg and 0x100000 <= node < 0x1FFFF00 and not node % 4 else None
+        players.append({"flg": flg, "pad": pad, "com": com, "kind": kind, "stat": struct.unpack_from("<h", one, 0xA)[0],
+                        "dead": one[0x54], "wins": struct.unpack_from("<b", one, 0x7C)[0], "cell": cell})
+    return {"menu": guest.read(MENU, "13h"), "rules": settings[24:34], "stage": settings[:2], "modes": modes}, players
+
+
+class Bomber:
+    """One pad. A plan is a generator that gives the buttons for each frame."""
+
+    def __init__(self, player, match):
+        self.k, self.match, self.plan, self.cell, self.home = player, match, None, None, None
+
+    def walk(self, dx, dy):
+        """To the neighbouring cell, then a little further to stand in its middle."""
+        goal, name = (self.cell[0] + dx, self.cell[1] + dy), SIDES[dx, dy]
+        for _ in range(60):
+            if self.cell == goal:
+                break
+            yield 1 << BUTTON[name]
+        for _ in range(7):
+            yield 1 << BUTTON[name]
+        self.match.note(f"pad {self.k + 1} {name}: at {self.cell}, wanted {goal}")
+
+    def wait(self, frames):
+        for _ in range(frames):
+            yield 0
+
+    def drop(self, name):
+        self.match.note(f"pad {self.k + 1} {name} at {self.cell}")
+        self.match.pressed = name
+        for _ in range(5):
+            yield 1 << BUTTON[name]
+        yield from self.wait(5)
+
+    def survive(self, x, y):
+        """Bomb the wall beside the corner and hide round it; then walk up and down until the round ends."""
+        if self.match.bomb:
+            yield from self.walk(x, 0)
+            yield from self.drop(self.match.bomb)
+            yield from self.walk(-x, 0)
+            yield from self.walk(0, y)
+            yield from self.wait(250)
+        while True:
+            yield from self.walk(0, y if self.cell == self.home else -y)
+            yield from self.wait(60)
+
+    def lose(self, x, y):
+        """Walk out and back, then stay on an own bomb. Until a button has worked, try them in turn."""
+        yield from self.wait(450)
+        yield from self.walk(0, y)
+        yield from self.walk(0, -y)
+        for name in [self.match.bomb] if self.match.bomb else ["circle", "square", "triangle", "r1", "l1"]:
+            yield from self.drop(name)
+            yield from self.wait(240)
+        yield from self.wait(100000)
+
+
+class Match:
+    def __init__(self, losers, bomb, idle, log):
+        self.losers, self.bomb, self.idle, self.log = losers, bomb, idle, log
+        self.pads = [Bomber(k, self) for k in (0, 1)]
+        self.frame = self.round = 0
+        self.since = self.over = self.pressed = None
+
+    def note(self, text):
+        self.log.write(f"{self.frame} {text}\n")
+
+    def buttons(self, frame, players, running, target):
+        self.frame = frame
+        alive = [bool(one["flg"] and not one["dead"]) for one in players[:2]]
+        for pad, one in zip(self.pads, players):
+            pad.cell = one["cell"]
+        if not running:
+            self.since = None
+            return [0, 0]
+        if self.since is None:
+            if not all(alive):
+                return [0, 0]
+            self.since, self.over = frame, None
+            self.note(f"round {self.round + 1}")
+        if self.over is None and not all(alive):
+            self.over = frame
+            self.round += 1
+            self.bomb = self.bomb or self.pressed
+            self.note(f"round over, alive {alive}, bomb button {self.bomb}")
+        if self.over is not None:
+            if all(alive):
+                self.since = None       # the next round has been set up
+            wait = frame - self.over
+            tap = wait > 300 and wait % 120 < 5 and max(one["wins"] for one in players) < target
+            return [1 << BUTTON["cross"] if tap else 0, 0]
+        if frame - self.since < 300:    # "Game start"
+            for pad in self.pads:
+                pad.plan, pad.home = None, pad.cell
+            return [0, 0]
+        out = []
+        for pad in self.pads:
+            if pad.plan is None:
+                role = pad.lose if self.losers[self.round % len(self.losers)] == pad.k + 1 else pad.survive
+                pad.plan = role(*((1, 1) if pad.k == 0 else (-1, -1)))
+            sent = next(pad.plan)
+            out.append(0 if self.idle == pad.k + 1 else sent)
+        return out
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("folder", type=Path)
+    p.add_argument("--menu", default="", help="presses: FRAME:PAD:BUTTON:FRAMES,...")
+    p.add_argument("--confirm", type=int, default=0, help="from this frame tap Cross on pad 1 until the match starts")
+    p.add_argument("--losers", default="", help="play: who stays on an own bomb in each round, e.g. 2,1,2,1,2")
+    p.add_argument("--bomb", default="", help="bomb button; empty: find it in the first round")
+    p.add_argument("--idle", type=int, default=0, help="leave this pad untouched, to test the assignment")
+    args = p.parse_args()
+    presses = [(int(a), int(b) - 1, BUTTON[c], int(d)) for a, b, c, d in (x.split(":") for x in args.menu.split(",") if x)]
+    guest, seen, held = Guest(args.folder), {}, None
+    with open(args.folder / "inputs.txt", "w") as inputs, open(args.folder / "classic.txt", "w", 1) as log:
+        match = Match([int(x) for x in args.losers.split(",")], args.bomb, args.idle, log) if args.losers else None
+        while (frame := guest.frame()) is not None:
+            game, players = look(guest)
+            now = game | {f"P{k + 1}": one for k, one in enumerate(players)}
+            for key, value in now.items():
+                if seen.get(key) != value:
+                    log.write(f"{frame} {key} {value}\n")
+            seen = now
+            pads = [sum(1 << b for at, pad, b, length in presses if pad == k and at <= frame < at + length) for k in (0, 1)]
+            running = game["modes"][1] == 1
+            if args.confirm and frame >= args.confirm and not running and not (match and match.round):
+                if (frame - args.confirm) % 120 < 5:
+                    pads[0] |= 1 << BUTTON["cross"]
+            if match:
+                pads = [a | b for a, b in zip(pads, match.buttons(frame, players, running, game["rules"][2]))]
+            pads = [(buttons, 128) for buttons in pads]
+            guest.answer(pads)
+            if pads != held:
+                held = pads
+                inputs.write(" ".join(map(str, (frame, *(v for pad in pads for v in pad)))) + "\n")
+
+
+if __name__ == "__main__":
+    main()
