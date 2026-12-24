@@ -24,7 +24,8 @@ Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence
 - [x] Classic Bomberman match to its result; each of two pads moves its own bomber (software, headless)
 - [x] Classic Single Battle with four pads through a multitap (software, headless)
 - [x] Classic Tag Battle with four pads to its result (software, headless)
-- [ ] Classic mode: Tandem Battle, other stages; a match with three pads
+- [x] Classic Tandem Battle with four pads to its result (software, headless)
+- [ ] Classic mode: other stages; a match with three pads
 - [x] Battle Race with four pads through a multitap, to its result (software, headless)
 - [ ] Multitap: choose it without an environment variable; real controllers
 - [ ] Sound, music and movies checked by ear and against a console

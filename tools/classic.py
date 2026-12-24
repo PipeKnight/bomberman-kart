@@ -13,6 +13,7 @@ from pilot import BUTTON, Guest
 PLAYERS, SIZE = 0x290910, 0x1A8       # ng_player_data
 MENU, SETTINGS = 0x2949A0, 0x28CA50   # bg_menu_data, stdt
 MODES = 0x277A54, 0x2778E0            # game_mode, BombGameMode
+MOVES = sum(1 << BUTTON[name] for name in ("up", "down", "left", "right"))
 SIDES = {(1, 0): "right", (-1, 0): "left", (0, 1): "down", (0, -1): "up"}
 
 
@@ -146,13 +147,15 @@ def main():
                                                  "an own bomb")
     p.add_argument("--bomb", default="", help="bomb button; empty: find it in the first round")
     p.add_argument("--pads", type=int, default=2, choices=(1, 2, 3, 4), help="controllers; 3 and 4 need PS2_MULTITAP=1")
+    p.add_argument("--tandem", choices=("", "12", "21"), default="",
+                   help="Tandem Battle: two bombers with two pads each; 12: the first of a pair moves and the second bombs, 21: the reverse")
     p.add_argument("--idle", type=int, default=0, help="leave this pad untouched, to test the assignment")
     args = p.parse_args()
     presses = [(int(a), int(b) - 1, BUTTON[c], int(d)) for a, b, c, d in (x.split(":") for x in args.menu.split(",") if x)]
     guest, seen, held = Guest(args.folder), {}, None
     with open(args.folder / "inputs.txt", "w") as inputs, open(args.folder / "classic.txt", "w", 1) as log:
         winners = [[int(x) - 1 for x in one] for one in args.winners.split(",") if one]
-        match = Match(args.pads, winners, args.bomb, args.idle, log) if winners else None
+        match = Match(2 if args.tandem else args.pads, winners, args.bomb, 0 if args.tandem else args.idle, log) if winners else None
         while (frame := guest.frame()) is not None:
             game, players = look(guest)
             now = game | {f"P{k + 1}": one for k, one in enumerate(players)}
@@ -166,7 +169,14 @@ def main():
                 if (frame - args.confirm) % 120 < 5:
                     pads[0] |= 1 << BUTTON["cross"]
             if match:
-                pads = [a | b for a, b in zip(pads, match.buttons(frame, players, running, game["rules"][2]))]
+                driven = match.buttons(frame, players, running, game["rules"][2])
+                if args.tandem and not running or args.tandem and match.over is not None:
+                    driven = [driven[0], 0, 0, 0]       # menus and results: pad 1
+                elif args.tandem:
+                    pairs = [(b & MOVES, b & ~MOVES) for b in driven]
+                    driven = [b for pair in pairs for b in (pair if args.tandem == "12" else pair[::-1])]
+                    driven = [0 if args.idle == k + 1 else b for k, b in enumerate(driven)]
+                pads = [a | b for a, b in zip(pads, driven)]
             pads = [(buttons, 128) for buttons in pads]
             guest.answer(pads)
             if pads != held:

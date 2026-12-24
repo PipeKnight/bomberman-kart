@@ -1,5 +1,19 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · Tandem Battle with four controllers
+
+Classic mode's third game, where one player of a pair moves and the other places bombs, played from
+the title to its result with four controllers through the multitap: 3·4P win three rounds to one
+(result screen at 9,420). Software GS, no window, scripted, no missing code.
+
+Pads 1 and 3 move the bombers, pads 2 and 4 place the bombs. In a second run with these jobs swapped, both
+bombers stay in their corners and no bomb falls. The pair that was meant to survive each round lost it: the partner
+walks one cell behind and stood in the blast, as the capture at 5,640 shows. That is my script's
+mistake, not the port's.
+
+Evidence: [classic-tandem.inputs](../tests/classic-tandem.inputs) and its
+[hashes](../tests/classic-tandem-software.sha256).
+
 ## 2026-12-24 · Four players in a kart race
 
 A Battle Race over three laps of Joy Park with four controllers through the multitap, from the title
