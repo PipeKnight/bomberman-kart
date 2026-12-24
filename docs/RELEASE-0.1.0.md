@@ -8,7 +8,7 @@ I tested this build with programs that press the buttons, on Linux. **Nobody has
 - **Linux x64:** run the AppImage, or extract the tarball and run `BombermanKart/AppRun`.
 - **Apple Silicon, macOS 15+:** open the DMG and copy BombermanKart to Applications. The ZIP contains the same app and the RecompLauncher profile. The app is ad-hoc signed.
 
-Linux and macOS need [build tools](https://github.com/PipeKnight/bomberman-kart/blob/v0.1.0/README.md#download-and-play). Windows downloads its tools on first use, more than 260 MB. Setup compiles the game on your computer and prepares the first race. On a busy computer that took 14 minutes. Keep the disc image available for play.
+Linux and macOS need [build tools](https://github.com/PipeKnight/bomberman-kart/blob/v0.1.0/README.md#download-and-play). Windows downloads its tools on first use, about 320 MB. Setup compiles the game on your computer and prepares the first race. That took 6 to 14 minutes in my tests. Keep the disc image available for play.
 
 ### Controls
 
@@ -30,17 +30,20 @@ The quick menu holds quick saves, picture, resolution, keys and the multitap. Fo
 
 ### What I tested
 
-- Seven courses raced over three laps with four players: Joy Park, W-West, Jet Port, D-Island, Jurassic, Haunted and S-Castle.
-- A whole Grand Prix cup with items, total result and podium.
+- The eight courses that are open at first, raced over three laps with four players: Joy Park, W-West, Jet Port, D-Island, Jurassic, Haunted, S-Castle and Thebes.
+- A whole Grand Prix cup, continued from a saved state before each race, with total result and podium. Items were picked up and used in other races.
+- A whole race in widescreen.
 - Time Attack, with the record still there after a restart, and a two-player and a four-player Battle Race to their results.
 - The classic Bomberman mode: Single, Tag and Tandem Battle with four players to their results, on one stage.
 
-The packages for all three systems are built and checked on GitHub's machines without game data. On Linux I also set the game up from a disc image with the files of the package and started it with every setting that the RecompLauncher profile offers.
+The packages for all three systems are built and checked on GitHub's machines without game data. On Linux I also set the game up from a disc image with the AppImage and started it with every setting that the RecompLauncher profile offers.
+
+The Windows part was tried under Wine: with the Python, compiler and scripts of the Windows package, the game was built from an `.iso`, the raw `.bin` was accepted too, and the window opened with the language selection. The EXE itself does not start in that Wine, so it has only run on GitHub's Windows machine, without a disc.
 
 ### Known limits
 
 - Not tested by hand: the picture on a real screen, sound and films, real controllers, the multitap with four real controllers.
-- Not tested with a disc: the Windows and macOS packages, a real Windows PC and a Mac. Starting the game through RecompLauncher is untested too.
+- Not tested with a disc: a real Windows PC and a Mac. Starting the game through RecompLauncher is untested too.
 - Not played to a result: the Challenge Games and Random Challenge. I only saw them start.
 - Not seen: the courses that are locked at first, Auto Save, a loaded ghost.
 - In widescreen the race display and the menu text are stretched. The game draws them that way.

@@ -17,12 +17,13 @@ Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence
 - [x] Save, full exit and reload (options and language)
 - [x] Whole Grand Prix cup with total result and podium; items used
 - [x] Save and reload a Time Attack record
-- [x] Seven courses raced with four players: Joy Park, W-West, Jet Port, D-Island, Jurassic, Haunted, S-Castle (software, headless)
-- [ ] Thebes and the courses that are locked at first
+- [x] The eight courses open at first, raced with four players (software, headless)
+- [ ] The courses that are locked at first
 - [ ] Challenge Games and Random Challenge played to a result
 - [ ] Auto Save; load a saved ghost
 - [x] Two-player battle race; each pad moves its own kart
 - [x] Wide mode in menus and at the race start (software, viewed at 16:9)
+- [x] A whole race in Wide mode at 4x (graphics card, no window)
 - [x] Time Attack race with name entry
 - [x] Classic Bomberman match to its result; each of two pads moves its own bomber (software, headless)
 - [x] Classic Single Battle with four pads through a multitap (software, headless)
@@ -36,6 +37,8 @@ Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence
 - [ ] Sound, music and movies checked by ear and against a console
 - [ ] Finished race on Windows in a window, driven by hand
 - [x] Windows, Linux and macOS packages built from one commit and checked without a disc (`6c2e44b`)
-- [ ] Icon in all finished packages
-- [ ] The game set up and started from the Windows and macOS packages; Easy Setup
+- [x] Icon, version and launcher profile in all finished packages ([trial build of 0.1.0](https://github.com/PipeKnight/bomberman-kart/actions/runs/51643625973), `8957f79`)
+- [x] Setup from a real disc with the 0.1.0 AppImage, and a start with every launcher setting (no screen)
+- [x] Setup from a real disc with the Windows package's scripts, Python and compiler under Wine, `.iso` and raw `.bin`
+- [ ] The game set up and started on a real Windows PC and a Mac; the EXE's own code with a disc
 - [ ] RecompLauncher: at least 5 of 6 features on the published card; [five are claimed](LAUNCHER.md) and tested without it

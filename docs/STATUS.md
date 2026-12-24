@@ -1,15 +1,42 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · The packages with a real disc
+
+**Linux.** The 0.1.0 AppImage of the trial build set the game up the way RecompLauncher does it: a wrong file is
+refused, 81 vector programs are ready, and the game starts and ends normally with the defaults and with each of the twelve setting
+choices. All of it took ten and a half minutes. SDL's dummy screen, software renderer.
+
+**Windows, under Wine 9.0 on Linux.** The files came from the package of `6467ed6`; since then only the version, the packaging and its checks and the
+launcher profile have changed.
+
+- The packaged Python and compiler recognised the disc as `.iso` and as raw `.bin`, refused another game, and refused a start before
+  the setup.
+- The setup took nine and a half minutes. In it the Windows build played unseen from power-on into a Grand Prix race and prepared 81
+  vector programs.
+- The setup with the `.bin` converted the image and found the finished build. Both forms then opened the game's window for 3,000 frames;
+  screenshots show the language selection. No button was pressed.
+
+Not covered there: the EXE's own code, because this Wine has no .NET; the step that installs the build tools; and the download of three
+libraries, which needs the `curl.exe` of Windows and was done beforehand. GitHub's Windows machine runs these three without a disc.
+A real Windows PC and a Mac have not been tried with the game.
+
+## 2026-12-24 · A whole race in Wide mode
+
+Grand Prix race in Joy Park from its start to the result, graphics card at 4x, no window, scripted driving. The pictures I looked at,
+one every 300 frames, show no missing or cut-off parts in turns and tunnels. No missing code. The driver came eighth, and the game went back to the title
+instead of the next race.
+
 ## 2026-12-24 · Release build
 
 A manual start of the workflow with a version number builds the files of a release: the version without "-dev", one list of
 checksums and a signed statement of where the files come from. It publishes nothing. The version stands only in
-`tools/package.py`. The build comes from the Racing Battle port and has not run for this game yet.
+`tools/package.py`. The build comes from the Racing Battle port. A [trial](https://github.com/PipeKnight/bomberman-kart/actions/runs/51643625973) of `8957f79`
+passed on all three systems, with the check of icon, version and launcher profile in every download.
 
 The Linux packages lacked `recomplauncher.json`, so RecompLauncher could not have used them. It lies at the top of the
 AppImage and the tarball now, and `tools/check_artifacts.py` looks for it in every download.
 
-## 2026-12-24 · Seven courses with four players
+## 2026-12-24 · Eight courses with four players
 
 Speed Race with four driven karts and two of the game's own, three laps each, software GS with the skip-draw switch, no window:
 
@@ -22,10 +49,11 @@ Speed Race with four driven karts and two of the game's own, three laps each, so
 | Jurassic | 10474 |
 | Haunted | 17550 |
 | S-Castle | 16165 |
+| Thebes | 16595 |
 
 The races start near frame 5420. I looked at pictures from the start, the middle and the finish of each race: the split screen is complete
 and players see GOAL on every course. No missing code. In W-West I stopped the run before all players were in. The menu of a fresh memory
-card offers these seven and Thebes; the others are locked.
+card offers these eight; the others are locked.
 
 Speed Race, Challenge Games and Random Challenge all start with four players. I have not played the last two to a result.
 
@@ -115,7 +143,7 @@ the software renderer:
 
 - The setup step refuses a wrong file with the line the launcher needs to ask for it again, then finishes with 75
   progress lines in under six minutes.
-- The game starts and ends normally with each of the thirteen setting choices.
+- The game starts and ends normally with the defaults and each of the twelve setting choices.
 - The memory card and `keys.ini` lie where the profile says, so backups find them.
 
 | Launcher feature | Covered by the profile |

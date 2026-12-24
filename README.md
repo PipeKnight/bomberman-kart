@@ -14,10 +14,10 @@ Everything was tested with programs that press the buttons, on Linux and without
 
 | | |
 | --- | --- |
-| Seen working | Seven courses raced with four players, a Grand Prix cup with podium, Time Attack with a saved record, Battle Race with two and four players, the classic Bomberman mode with two and four players |
-| Setup | From the files of the Linux package with a real disc image, and a start with each setting for RecompLauncher |
+| Seen working | The eight courses open at first, raced with four players, a Grand Prix cup with podium, a race in widescreen, Time Attack with a saved record, Battle Race with two and four players, the classic Bomberman mode with two and four players |
+| Setup | From the Linux AppImage with a real disc image, and a start with each setting for RecompLauncher. The Windows package's scripts, Python and compiler with the same disc under Wine, up to the language selection |
 | Not tested by hand | Screen, sound and films, real controllers |
-| Not tested with a disc | A real Windows PC and a Mac. There the packages were only built and started without the game |
+| Not tested with a disc | A real Windows PC and a Mac. There the packages were only built, and tested with a made-up program |
 | Not played to a result | Challenge Games, Random Challenge |
 | Not seen | The courses that are locked at first, Auto Save, a loaded ghost |
 
@@ -32,7 +32,7 @@ the RecompLauncher profile covers.
 | Linux x64 | `BombermanKart-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+, Clang, CMake, Ninja, curl, SDL2 development files |
 | macOS 15 or later, Apple Silicon | `BombermanKart-macOS-arm64.dmg`, or the `.zip` for RecompLauncher | the same, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
 
-Start it and choose your disc image. The first start builds the game, which takes several minutes and about 750 MB. Later
+Start it and choose your disc image. The first start builds the game, which took 6 to 14 minutes in my tests and needs about 750 MB, on Windows about 2 GB. Later
 starts go straight to the game. Memory card, keys, quick saves and logs are kept in the data folder:
 `%LOCALAPPDATA%\BombermanKartRecomp`, `~/.local/share/BombermanKartRecomp` or
 `~/Library/Application Support/BombermanKartRecomp`.
