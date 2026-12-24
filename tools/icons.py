@@ -1,7 +1,9 @@
 """Write packaging/icon.ico (Windows) and packaging/icon.icns (macOS) from packaging/icon.svg, and read both formats for the checks.
 
 Run it after changing the SVG and commit both files: the systems that build the packages need no SVG program for them. Drawing needs
-rsvg-convert, or ImageMagick. Nothing here belongs to one game."""
+ImageMagick; rsvg-convert reads the SVG if it is there. Nothing here belongs to one game."""
+import argparse
+import os
 from pathlib import Path
 import shutil
 import struct
@@ -52,15 +54,22 @@ def read_icns(data):
     return images
 
 
+def magick():
+    """ImageMagick's program. Windows has another program called convert."""
+    program = shutil.which("magick") or (shutil.which("convert") if os.name != "nt" else None)
+    if not program:
+        raise SystemExit("ImageMagick is missing (magick or convert). Install it to draw the icons; packages use the finished files.")
+    return program
+
+
 def draw(folder, size, colours=256):
     """A PNG of the SVG. Few colours keep it small; the icons are flat drawings."""
     source, large, small = PACKAGING / "icon.svg", folder / f"large-{size}.png", folder / f"{size}.png"
-    magick = shutil.which("magick") or shutil.which("convert")
     if shutil.which("rsvg-convert"):
         subprocess.run(["rsvg-convert", "-w", str(size), "-h", str(size), source, "-o", large], check=True)
     else:
-        subprocess.run([magick, "-background", "none", "-density", "1200", source, "-resize", f"{size}x{size}", large], check=True)
-    subprocess.run([magick, large, "-depth", "8", "-dither", "None", "-colors", str(colours), "-strip", "-define", "png:compression-level=9",
+        subprocess.run([magick(), "-background", "none", "-density", "1200", source, "-resize", f"{size}x{size}", large], check=True)
+    subprocess.run([magick(), large, "-depth", "8", "-dither", "None", "-colors", str(colours), "-strip", "-define", "png:compression-level=9",
                     f"PNG32:{small}"], check=True)
     return small
 
@@ -68,13 +77,15 @@ def draw(folder, size, colours=256):
 def bitmap(png):
     """The uncompressed form that every program understands for small icons."""
     file = png.with_suffix(".ico")
-    subprocess.run([shutil.which("magick") or shutil.which("convert"), png, "-define", "icon:auto-resize=" + png.stem, file], check=True)
+    subprocess.run([magick(), png, "-define", "icon:auto-resize=" + png.stem, file], check=True)
     data = file.read_bytes()
     length, at = struct.unpack_from("<II", data, 14)
     return data[at:at + length]
 
 
 def main():
+    argparse.ArgumentParser(description=__doc__).parse_args()
+    magick()
     with tempfile.TemporaryDirectory() as temp:
         folder = Path(temp)
         for colours in (64, 48, 32, 24, 16):

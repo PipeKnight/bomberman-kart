@@ -7,6 +7,11 @@ Linux. `tools/icons.py` writes both icon files, and `tools/check_artifacts.py` l
 package. Both come from the Racing Battle port, where they passed on all three systems. The packages of this game have not been
 built with them yet.
 
+[Run 51638097851](https://github.com/PipeKnight/bomberman-kart/actions/runs/51638097851) of `e0a08e6` failed on Linux
+before the packages were built. `tools/icons.py --help` started to draw instead of printing help, and that machine has no ImageMagick. The
+tool reads its options first now and says when ImageMagick is missing. The unit test starts every tool without other
+programs and checks that the icon files stay untouched; it fails with the old tool.
+
 ## 2026-12-24 · Setup with the portable Python for Windows
 
 Windows packages up to `d8134b5` could not set the game up. The portable Python that a player gets does not look for modules beside

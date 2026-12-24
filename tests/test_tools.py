@@ -1,5 +1,6 @@
 """Checks of the disc reader and the player's options with made-up images. No game data."""
 import json
+import os
 from pathlib import Path
 import struct
 import subprocess
@@ -68,14 +69,17 @@ class Discs(unittest.TestCase):
 
 class Player(unittest.TestCase):
     def test_every_tool_starts_with_the_portable_python(self):
-        """The portable Python for Windows does not look for modules beside a script; -I does the same here."""
+        """The portable Python for Windows does not look for modules beside a script; -I does the same here.
+        --help must work without other programs and change nothing."""
+        icons = [(ROOT / f"packaging/icon.{kind}").stat().st_mtime_ns for kind in ("ico", "icns")]
         packaged = subprocess.check_output([sys.executable, "-I", "-B", "-c", "import sys; sys.path.insert(0, sys.argv[1]); import package; "
                                             "print(*package.TOOLS)", ROOT / "tools"], text=True).split()
         self.assertIn("build", packaged)
         for path in sorted((ROOT / "tools").glob("*.py")):
             with self.subTest(path.stem):
                 packaged = [name for name in packaged if name != path.stem]
-                subprocess.run([sys.executable, "-I", "-B", path, "--help"], check=True, stdout=subprocess.DEVNULL)
+                subprocess.run([sys.executable, "-I", "-B", path, "--help"], check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, PATH=""))
+        self.assertEqual(icons, [(ROOT / f"packaging/icon.{kind}").stat().st_mtime_ns for kind in ("ico", "icns")])
         self.assertEqual(packaged, [], "packaged tools that do not exist")
 
     def test_every_launcher_argument_is_known_to_both_entry_points(self):
