@@ -1,5 +1,23 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · Saved states of other versions
+
+Two patches in the stack raise the version of a saved state: the shared
+[spu2-reverb-state.patch](../patches/spu2-reverb-state.patch) from 11 to 12, and this project's
+[multitap.patch](../patches/multitap.patch) from 12 to 13. A build loads every version from 4 up to
+its own.
+
+[tools/check_states.py](../tools/check_states.py) feeds a runner one good state and nine altered ones.
+Builds of version 12 and 13, and the AVX2 one, load versions 12 and 11 and refuse a newer
+version, version 3, cut-off, empty and foreign files with exit code 1 and a reason; none crashes. The
+version 11 file is made from a version 12 one, not saved by an old build.
+[state-version-message.patch](../patches/state-version-message.patch) replaces "state file from
+another version" by a line that says whether the state is newer or too old and which versions the build
+reads.
+
+A quick load during play checks the version before it touches the running game. The patch names a
+newer version in that notice too; I read that path in the code but did not run it.
+
 ## 2026-12-24 · An AVX2 runner beside the SSE2 one
 
 `tools/build.py --cpu avx2` builds a second runner in `local/build-avx2` with
@@ -32,7 +50,8 @@ first measurement below (builds `ef05b6d2` and `1e922e76`, 1,194 frames each, ta
 | 2, 2x | 67.9 / 47.8 / 14 | 69.5 / 46.6 / 17 |
 
 AVX2 gains 3% at most and loses 1% in one row, no more than two SSE2 measurements differ. In this
-scene players lose nothing with the SSE2 default, so one runner is enough for now. The slow frames
+scene players lose nothing with the SSE2 default, so one runner is enough for now. The two runners' pictures
+were compared in software only, not on the graphics card. The slow frames
 on two cores remain; the coordinator puts them down to threads sharing the cores.
 
 ## 2026-12-24 · Tag Battle with four controllers
