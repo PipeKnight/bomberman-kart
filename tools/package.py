@@ -13,7 +13,7 @@ import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the portable Python does not add it
 import backend
 from build import ROOT, run
-from desktop import TITLE, digest
+from desktop import ROUTES, TITLE, digest
 
 VERSION = "0.1.0-dev"
 NAME = "BombermanKart"
@@ -21,7 +21,6 @@ APP_ID = "io.github.PipeKnight.BombermanKart"
 PROFILE = ROOT / "recomplauncher.json"
 PACKAGING = ROOT / "packaging"
 TOOLS = ("backend", "build", "desktop", "disc", "symbols")
-ROUTES = ("grand-prix", "classic")
 
 
 def text(path):

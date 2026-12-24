@@ -21,13 +21,15 @@ the software renderer:
 
 Five of six are declared. RecompLauncher itself has not run the profile, and the score on its card is unknown.
 
-A gap found meanwhile: the setup prepares 75 vector programs, but a four-player race needed six more and compiled
-them while playing. A longer preparation route is being tried.
+The first version of the setup prepared 75 vector programs, but a four-player race needed six more and compiled them while
+playing. The setup's race now runs to frame 7,000: it reaches all 81 programs by 6,500 and no others by 10,600. The
+classic mode needs none beyond these. Courses and modes that were not played may still need others; the game then
+compiles them while playing.
 
 ## 2026-12-24 · A player's setup, and packages
 
 [tools/desktop.py](../tools/desktop.py) is what players start: it checks the disc, converts a raw image,
-translates and builds the game for the processor it finds, plays two short routes unseen to compile the
+translates and builds the game for the processor it finds, plays the start of a race unseen to compile the
 vector programs, and opens the window with card, keys and logs in the player's data folder.
 
 Tried on Linux with the files a package holds and a raw `.bin` image, in a folder with spaces and square brackets:

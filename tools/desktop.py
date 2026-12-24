@@ -1,6 +1,6 @@
 """Build Bomberman Kart from the player's own disc image and play it: window, controllers, memory card.
 
-The first start (or --prepare) translates and compiles the game, then plays a short route unseen so that every vector program is
+The first start (or --prepare) translates and compiles the game, then plays the start of a race unseen so that every vector program is
 compiled before the player needs it. Later starts verify the files and go straight to the game."""
 import argparse
 from contextlib import contextmanager
@@ -25,8 +25,9 @@ TITLE = "Bomberman Kart"
 DATA = "BOMBERMAN_KART_DATA"
 CARD = "BombermanKart.ps2"
 LIB = ".dll" if os.name == "nt" else ".dylib" if sys.platform == "darwin" else ".so"
-# Both routes start from power-on without a card: a Grand Prix race, then the classic mode's first match.
-ROUTES = {"grand-prix": 5600, "classic": 6000}
+# From power-on without a card into the first Grand Prix race. By frame 6500 it has used all 81 vector programs that the kart and
+# classic modes needed in my tests; up to frame 10600 it needs no others.
+ROUTES = {"prepare": 7000}
 RUNNER = "build/ps2run" + EXE
 
 
@@ -95,8 +96,8 @@ def warm(slot, command, compiler):
     env = environment(slot, compiler, "software")
     env.update(PS2_TEST_DRAW_EVERY="1000", PS2_VU_LIVE_PRIORITY="normal", PS2_VU_LIVE_JOBS="2")
     programs = 0
-    for part, (name, frames) in zip((0.75, 0.87, 0.98), [*ROUTES.items(), ("reload", 1)]):
-        progress(part, f"Preparing vector programs: {name}")
+    for part, name, frames in ((0.75, "prepare", ROUTES["prepare"]), (0.98, "reload", 1)):
+        progress(part, "Checking the vector programs" if name == "reload" else "Preparing the vector programs")
         presses = []
         if name in ROUTES:
             for line in (ROOT / f"tests/{name}-pal.route").read_text().splitlines():
