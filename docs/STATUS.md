@@ -1,5 +1,15 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · Shorter software runs for tests
+
+The [skip-draw switch](../patches/test-skip-draw.patch) comes from the Racing Battle project
+(its commit 2b99856). `PS2_TEST_DRAW_EVERY=60` lets the software renderer draw only around
+every 60th frame. Checked on 810 frames of a driven race from one state, once drawn in full
+and once with the switch: all 14 pictures and the driver's inputs are identical. The final
+states differ only inside the 4 MB of picture memory, which holds skipped frames; the rest is
+byte-identical. The drive took 37 s instead of 217 s on the shared server. A game that reads
+its own picture back could behave differently, so results that matter get a drawn control.
+
 ## 2026-12-24 · A whole race from one cold boot
 
 One process from power-on, no saved state and no card: language, title, menus, three laps of

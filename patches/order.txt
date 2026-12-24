@@ -70,3 +70,4 @@ spu2-reverb-state.patch
 quick-audio.patch
 test-driver.patch
 load-pads.patch
+test-skip-draw.patch
