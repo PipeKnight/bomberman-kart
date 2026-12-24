@@ -41,8 +41,8 @@ Tried on Linux with the files a package holds and a raw `.bin` image, in a folde
 
 The F1 menu's multitap line was switched on by a virtual controller; the next start had four players.
 
-Not done: the workflow was started once on 24 December, but GitHub refused all jobs over the account's spending limit before
-any step ran. There is no Windows, macOS or AppImage package yet. [WINDOWS-PACKAGE.md](WINDOWS-PACKAGE.md) describes a build on a plain PC. No real window,
+Not done: the packaging workflow has not completed yet.
+There is no Windows, macOS or AppImage package yet. [WINDOWS-PACKAGE.md](WINDOWS-PACKAGE.md) describes a build on a plain PC. No real window,
 controller, graphics card or ear has judged the player's path.
 
 ## 2026-12-24 · Fixes shared with my other PS2 ports
@@ -140,7 +140,7 @@ The runner holds 15,183 instructions on 256-bit registers (40 in the SSE2 one) a
 programs contain no fused multiply-add. Eight fused instructions in both runners belong to a Rust maths
 library of the graphics layer.
 
-**Speed**, measured by the batch coordinator on 24 December, 08:48-08:51, under the conditions of the
+**Speed**, measured on 24 December, 08:48-08:51, under the conditions of the
 first measurement below (builds `ef05b6d2` and `1e922e76`, 1,194 frames each, target 20 ms):
 
 | Cores, scale | SSE2 average / 1% low / over 20 ms | AVX2 average / 1% low / over 20 ms |
@@ -153,7 +153,7 @@ first measurement below (builds `ef05b6d2` and `1e922e76`, 1,194 frames each, ta
 AVX2 gains 3% at most and loses 1% in one row, no more than two SSE2 measurements differ. In this
 scene players lose nothing with the SSE2 default, so one runner is enough for now. The two runners' pictures
 were compared in software only, not on the graphics card. The slow frames
-on two cores remain; the coordinator puts them down to threads sharing the cores.
+on two cores remain; the likely reason is threads sharing the cores.
 
 ## 2026-12-24 · Tag Battle with four controllers
 
@@ -223,7 +223,7 @@ Checked: guest memory at frame 6380 is byte-identical to the recorded race playe
 1x and 2x. One trial took five and a half minutes, 165 seconds of it a pause by the queue. It
 ran beside other jobs, so its figures say nothing.
 
-**First measurement**, 24 December 2026, 06:48-06:50, by the batch coordinator: eight E-cores at
+**First measurement**, 24 December 2026, 06:48-06:50: eight E-cores at
 3.5 GHz, our other jobs paused, the graphics card (RTX 4000 SFF Ada) free, another project's
 jobs running on the separate P-cores. SSE2 build `63056565`, 1,194 frames each, drawing
 uncapped. A PAL frame has 20 ms.

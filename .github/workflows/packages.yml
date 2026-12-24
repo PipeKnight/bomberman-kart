@@ -1,6 +1,14 @@
 name: Packages
-# Started by hand only: private repositories have few free minutes. No game data is needed or used.
-on: workflow_dispatch
+# No game data is needed or used.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/packages.yml", "packaging/**", "tools/**", "patches/**", "tests/**", recomplauncher.json, LICENSE]
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

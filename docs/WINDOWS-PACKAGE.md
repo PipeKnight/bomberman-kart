@@ -1,5 +1,7 @@
 # Building the Windows package on a plain Windows PC
 
+Packages normally come from the [workflow](../.github/workflows/packages.yml). This is the way without it.
+
 `tools/package.py` makes the same two files as the workflow: the portable EXE and the Easy Setup ZIP. It needs no disc and
 no game data, compiles none of the game, and installs nothing. **It has never run on Windows yet**; only its Linux
 side and the parts it shares with my Tourist Trophy port have.
