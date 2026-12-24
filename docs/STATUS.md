@@ -1,5 +1,17 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · A whole race from one cold boot
+
+One process from power-on, no saved state and no card: language, title, menus, three laps of
+Joy Park A and the Result screen (17,500 frames, software GS, compiled VU). The menu presses
+come from [the route](../tests/grand-prix-pal.route), the race from the
+[recorded inputs](../tests/grand-prix-race.inputs). It ends as the recorded race did: White
+Bomber 3rd in 3'44"41, same times for the other places shown. All 50 pictures from frame
+5250 on match the earlier Vulkan run, which started from a saved state: 99.26–100% of colour
+values equal, mean difference at most 0.06 of 255. No missing code
+([captures](../tests/grand-prix-cold-boot-software.sha256), one run). An earlier attempt with
+the wrong first input line did not match, see the next entry.
+
 ## 2026-12-23 · Held buttons after loading a state
 
 [load-pads.patch](../patches/load-pads.patch) fixes a shared runtime defect. A saved state
@@ -119,8 +131,7 @@ mean difference 0.05 of 255, largest 8 in five frames and 48 in one (0.002% of v
 8). `tools/compare.py` repeats this.
 
 **Open.** Items, later cup races and the cup result; time attack, battle, second
-controller, classic Bomberman mode; the picture in Wide mode; one cold boot through a whole
-race; other GPUs; real-time speed. The interpreted software path is slow in races, so use
+controller, classic Bomberman mode; the picture in Wide mode; other GPUs; real-time speed. The interpreted software path is slow in races, so use
 `--gs vulkan` or `--vu compile`.
 
 **Next.** Build for Windows and drive a race in a window, then a battle race with a second

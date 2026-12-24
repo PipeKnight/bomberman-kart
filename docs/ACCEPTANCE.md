@@ -13,6 +13,7 @@ Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence
 ## Later
 
 - [x] Finished Grand Prix race, with results (scripted pad input, Linux, headless)
+- [x] The same race from one cold boot, without a saved state
 - [x] Save, full exit and reload (options and language)
 - [x] Whole Grand Prix cup with total result and podium; items used
 - [x] Save and reload a Time Attack record
