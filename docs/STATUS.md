@@ -10,8 +10,11 @@ game changes over to buffers in ordinary memory and goes on. Until then everythi
 Tested with the published 0.1.0 AppImage: it set the game up from a real disc and started it with every launcher setting. The runner it built then
 drove 2,000 frames of a Grand Prix race on an NVIDIA card under Linux at 4x three times: normally, with a changeover forced after 200 large
 uploads, and with all uploads through ordinary memory. All 21 captures and the final state are the same in the three runs, and the
-same as without the patch. The slow start itself did not happen in these runs, so for this game only the forced changeover is tested. That comparison
-ended after the release was already out.
+same as without the patch. The slow start itself did not happen in these runs, so for this game only the forced changeover is tested.
+
+**The first comparison was invalid.** Its build had failed, but my script hid the error and used the runner from before, so the old
+version was compared with itself and passed. The release went out on that result. The valid comparison above ended about a quarter of an hour
+later. The script now stops at the first error and refuses a runner without the patch.
 
 ## 2026-12-24 · Cover art as the icon
 
