@@ -1,5 +1,27 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · An AVX2 runner beside the SSE2 one
+
+`tools/build.py --cpu avx2` builds a second runner in `local/build-avx2` with
+`-mavx2 -ffp-contract=off`, from the code translated for the default one. SSE2 stays the
+default, because an AVX2 program crashes on processors without it. The runner compiles vector
+programs with its own instruction set; `tools/probe.py` and `tools/perf.py` take
+`--build build-avx2` and keep separate folders for them. The method is the Enthusia project's
+(its commit f924e7e).
+
+Proof on the recorded Grand Prix race, frames 5190-17500, software GS with the skip-draw switch:
+
+| Compared | Result |
+| --- | --- |
+| Pictures, every 50 frames | 247 of 247 identical |
+| Final state, 42 MB: memory, processors, GS, sound | identical |
+| Guest cycles | 103,219,201,041 in both |
+
+The runner holds 15,183 instructions on 256-bit registers (40 in the SSE2 one) and the vector
+programs contain no fused multiply-add. Eight fused instructions in both runners belong to a Rust maths
+library of the graphics layer. Its speed is not measured yet. Choosing the right runner on a player's
+machine belongs to the packages.
+
 ## 2026-12-24 · Tag Battle with four controllers
 
 From a title-screen state with the multitap: Bomberman → Tag Battle, four human players, 3 match

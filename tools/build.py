@@ -12,6 +12,9 @@ import sys
 import backend
 
 ROOT = Path(__file__).resolve().parents[1]
+# Never without -ffp-contract=off: fused operations round differently from the console. The runner compiles vector programs with
+# the instructions it was built for itself (runtime/src/live_build.cpp). As in the Enthusia project (f924e7e).
+FLAGS = {"sse2": "-ffp-contract=off", "avx2": "-mavx2 -ffp-contract=off"}
 
 
 def run(*command):
@@ -38,20 +41,30 @@ def main():
     p.add_argument("--jobs", type=int, default=6)
     p.add_argument("--tools-only", action="store_true", help="translator only; no disc required")
     p.add_argument("--entries", type=Path, help="extra entry points, one hexadecimal address per line")
+    p.add_argument("--cpu", choices=FLAGS, default="sse2",
+                   help="instructions the runner may use; avx2 builds the code translated for the default runner in build-avx2")
     args = p.parse_args()
     work, game = args.work.resolve(), args.work.resolve() / "game"
     prepared = work / ("src-" + backend.revision()[:12])
     backend.prepare(prepared, args.downloads.resolve())
     src = work / "src"
     sync(prepared, src)
-    build = work / "build"
+    generated = work / "generated"
+    build = work / ("build" if args.cpu == "sse2" else f"build-{args.cpu}")
     compiler = os.environ.get("CXX", "clang++")
     configure = ["cmake", "-S", src, "-B", build, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
-                 f"-DCMAKE_CXX_COMPILER={compiler}", "-DCMAKE_CXX_FLAGS=-ffp-contract=off"]
+                 f"-DCMAKE_CXX_COMPILER={compiler}", f"-DCMAKE_CXX_FLAGS={FLAGS[args.cpu]}"]
     make = ["cmake", "--build", build, "-j", args.jobs, "--target"]
     cache = build / "CMakeCache.txt"
     if cache.exists() and f"CMAKE_HOME_DIRECTORY:INTERNAL={src}\n" not in cache.read_text():
         shutil.rmtree(build)  # configured for another source directory
+    if args.cpu != "sse2":
+        if not any(generated.glob("unit_*.cpp")):
+            raise SystemExit("Build the default runner first; it translates the game")
+        run(*configure, f"-DPS2_GENERATED={generated}")
+        run(*make, "ps2run")
+        print("runner sha256", hashlib.sha256((build / "ps2run").read_bytes()).hexdigest())
+        return
     if not (build / "build.ninja").exists():
         run(*configure, "-DPS2_GENERATED=")
     run(*make, "eerecomp")
@@ -72,7 +85,6 @@ def main():
         print("WARNING: rejected seeds; see translate.log")
     stops = sum(len(re.findall(rb"\bstop\(", u.read_bytes())) for u in stage.glob("unit_*.cpp"))
     print(f"{len(list(stage.glob('unit_*.cpp')))} units, {stops} unsupported-instruction stops")
-    generated = work / "generated"
     generated.mkdir(exist_ok=True)
     names = {f.name for f in stage.iterdir()}
     for old in list(generated.iterdir()):

@@ -58,6 +58,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--work", type=Path, default=ROOT / "local")
     parser.add_argument("--state", type=Path, help="default: runs/race1/state.bin in the work folder, saved at frame 5190")
+    parser.add_argument("--build", default="build", help="folder of the runner in the work folder, such as build-avx2")
     parser.add_argument("--runner", type=Path)
     parser.add_argument("--frames", type=int, default=1200)
     parser.add_argument("--cores", type=int, nargs="+", default=[0, 2], help="how many of the allowed cores; 0: all")
@@ -67,8 +68,8 @@ def main():
     work = args.work.resolve()
     info = json.loads((work / "game/disc.json").read_text())
     state = (args.state or work / "runs/race1/state.bin").resolve(strict=True)
-    runner = (args.runner or work / "build/ps2run").resolve(strict=True)
-    out, vu = work / "perf", work / "perf-vu"
+    runner = (args.runner or work / args.build / "ps2run").resolve(strict=True)
+    out, vu = (work / args.build.replace("build", kind, 1) for kind in ("perf", "perf-vu"))
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir()
     vu.mkdir(exist_ok=True)
