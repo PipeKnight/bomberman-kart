@@ -4,9 +4,11 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import sys
 import tarfile
 import zipfile
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # the portable Python does not add it
 from package import NAME, PROFILE, ROOT, ROUTES, TOOLS, VERSION, text
 from desktop import digest
 

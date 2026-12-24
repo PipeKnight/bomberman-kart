@@ -39,6 +39,8 @@ python3 -m unittest discover -s tests
 python3 tools/package.py                    # packages for this system, in local/packages
 ```
 
+For the Windows package see [docs/WINDOWS-PACKAGE.md](docs/WINDOWS-PACKAGE.md).
+
 Images, the boot program, generated code, saves and captures stay under `local/`, outside Git.
 
 ## Credits

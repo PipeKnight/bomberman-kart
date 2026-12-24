@@ -41,7 +41,8 @@ Tried on Linux with the files a package holds and a raw `.bin` image, in a folde
 
 The F1 menu's multitap line was switched on by a virtual controller; the next start had four players.
 
-Not done: the workflow has never run, so there is no Windows, macOS or AppImage package yet. No real window,
+Not done: the workflow was started once on 24 December, but GitHub refused all jobs over the account's spending limit before
+any step ran. There is no Windows, macOS or AppImage package yet. [WINDOWS-PACKAGE.md](WINDOWS-PACKAGE.md) describes a build on a plain PC. No real window,
 controller, graphics card or ear has judged the player's path.
 
 ## 2026-12-24 · Fixes shared with my other PS2 ports
@@ -54,6 +55,8 @@ Compared on the recorded Grand Prix race, frames 5190-9500, software GS, before 
 (`ca0b1375`): 44 of 44 pictures, the whole final state, the chip's sound and the cycle count
 (56,033,281,041) are identical. This race does not show what the fixes repair in other games; it
 shows that they cost nothing here.
+
+The same comparison on the graphics card (Vulkan, frames 5190-5700): 26 of 26 pictures and the final state are identical.
 
 Left out on purpose:
 

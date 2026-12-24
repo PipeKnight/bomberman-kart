@@ -7,7 +7,9 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # the portable Python does not add it
 from package import PROFILE
 
 

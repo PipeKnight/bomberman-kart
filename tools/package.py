@@ -10,6 +10,7 @@ import tarfile
 import tempfile
 import zipfile
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # the portable Python does not add it
 import backend
 from build import ROOT, run
 from desktop import TITLE, digest
