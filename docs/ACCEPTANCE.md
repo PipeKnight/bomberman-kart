@@ -23,7 +23,8 @@ Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence
 - [x] Time Attack race with name entry
 - [x] Classic Bomberman match to its result; each of two pads moves its own bomber (software, headless)
 - [x] Classic Single Battle with four pads through a multitap (software, headless)
-- [ ] Classic mode: Tag and Tandem Battle, other stages; a match with three pads
+- [x] Classic Tag Battle with four pads to its result (software, headless)
+- [ ] Classic mode: Tandem Battle, other stages; a match with three pads
 - [ ] Multitap: choose it without an environment variable; real controllers; four players in the kart modes
 - [ ] Sound, music and movies checked by ear and against a console
 - [ ] Finished race on Windows in a window, driven by hand

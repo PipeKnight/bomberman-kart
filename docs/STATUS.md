@@ -1,5 +1,13 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · Tag Battle with four controllers
+
+From a title-screen state with the multitap: Bomberman → Tag Battle, four human players, 3 match
+points. 1P and 2P form one team, 3P and 4P the other. The first team won 3-1, and the screen
+"1·2P WIN!" shows at frame 11820 ([inputs](../tests/classic-tag.inputs),
+[captures](../tests/classic-tag-software.sha256), one run, software GS with the skip-draw
+switch). The rounds are staged as in the Single Battle. No missing code.
+
 ## 2026-12-24 · Four controllers with a multitap
 
 The runtime had no multitap. [multitap.patch](../patches/multitap.patch) adds one in port 1,
@@ -100,7 +108,7 @@ player table holds controller 0 for 1P and 1 for 2P in all five rounds. Circle d
 with two CPU bombers that moved and bombed. Loading a state inside the player menu
 switched 2P off; the entry above fixes that.
 
-**Open.** Tag and Tandem Battle, other stages, sound in this mode.
+**Open.** Tandem Battle, other stages, sound in this mode.
 
 ## 2026-12-24 · Shorter software runs for tests
 
