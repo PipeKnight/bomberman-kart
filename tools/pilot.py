@@ -181,7 +181,7 @@ def replay(guest, path):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("folder", type=Path)
-    p.add_argument("--players", type=int, default=1, choices=(1, 2))
+    p.add_argument("--players", type=int, default=1, choices=(1, 2, 3, 4), help="3 and 4 need PS2_MULTITAP=1")
     p.add_argument("--grip", type=float, default=450, help="sideways acceleration, course units/s2 (26 units are 1 m)")
     p.add_argument("--top", type=float, default=1200, help="speed limit, course units/s")
     p.add_argument("--stray", type=float, default=70, help="how far the aimed line may pass from the section centres")
@@ -190,6 +190,7 @@ def main():
     p.add_argument("--taps", type=int, default=120, help="frames between Cross taps after a finish; 0: none")
     p.add_argument("--second", default="", help="menu presses for pad 2: FRAME:BUTTON:FRAMES,...")
     p.add_argument("--idle", type=int, default=0, help="leave this player's pad untouched, to test the assignment")
+    p.add_argument("--only", type=int, default=0, help="drive with this player's pad and leave the others untouched")
     p.add_argument("--between", action="store_true", help="the state lies between races: tap into the next one")
     p.add_argument("--replay", type=Path)
     args = p.parse_args()
@@ -210,6 +211,7 @@ def main():
             pads = [None] if finished is None else [(0, 128)]
             if args.players > 1:
                 pads.append((sum(1 << b for at, b, length in second if at <= frame < at + length), 128))
+                pads += [(0, 128)] * (args.players - 2)
             if not found and frame % 10 == 0 and (found := race(guest)):
                 course = None
                 karts = [Kart(k, args) for k in range(min(args.players, len(found[1])))]
@@ -247,15 +249,15 @@ def main():
                     for kart in karts:
                         data = guest.block(players[kart.player], 0xB68)
                         sent = kart.drive(frame, data, course, log) if not state[1][kart.player] else (0, 128)
-                        pads.append((0, 128) if args.idle == kart.player + 1 else sent)
+                        pads.append((0, 128) if args.idle == kart.player + 1 or args.only not in (0, kart.player + 1) else sent)
                         now = {k: struct.unpack_from("<" + form, data, at) for k, (at, form) in WATCH.items()}
                         change = {k: v for k, v in now.items() if seen.get((kart.player, k)) != v}
                         if change:
                             log.write(f"{frame} P{kart.player + 1} {change}\n")
                             seen.update({(kart.player, k): v for k, v in change.items()})
                     if len(karts) > 1 and frame % 200 == 0:
-                        decoded = guest.block(PADS, 24)
-                        log.write(f"{frame} sent {pads} decoded P1 {decoded[:12].hex()} P2 {decoded[12:].hex()}\n")
+                        decoded = guest.block(PADS, 12 * len(karts))
+                        log.write(f"{frame} sent {pads} decoded {[decoded[k:k + 12].hex() for k in range(0, len(decoded), 12)]}\n")
             if finished is not None and args.taps and (frame - finished) % args.taps < 5 and frame - finished > 300:
                 pads = [(CROSS, 128)] + pads[1:]
             if frame % 25 == 0:

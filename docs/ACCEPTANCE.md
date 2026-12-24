@@ -25,7 +25,8 @@ Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence
 - [x] Classic Single Battle with four pads through a multitap (software, headless)
 - [x] Classic Tag Battle with four pads to its result (software, headless)
 - [ ] Classic mode: Tandem Battle, other stages; a match with three pads
-- [ ] Multitap: choose it without an environment variable; real controllers; four players in the kart modes
+- [x] Battle Race with four pads through a multitap, to its result (software, headless)
+- [ ] Multitap: choose it without an environment variable; real controllers
 - [ ] Sound, music and movies checked by ear and against a console
 - [ ] Finished race on Windows in a window, driven by hand
 - [ ] Windows, Linux and macOS packages; Easy Setup

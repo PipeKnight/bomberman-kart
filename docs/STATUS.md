@@ -1,5 +1,19 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · Four players in a kart race
+
+A Battle Race over three laps of Joy Park with four controllers through the multitap, from the title
+through the menus to its result: 2P 1st 3'45"77, a computer driver 2nd 3'47"77, 3P 3rd 3'55"93, 1P 4th
+3'59"95. 4P finished fifth by the game's own finish flags; the captures at 18,000 to 18,080 show the
+upper four rows. Software GS, no window, scripted driving, no missing code. Every pad used items.
+
+With only one pad pressed at the start, the other three players' karts stand still. Pads 1 and 2 also
+push the kart in front of them on the grid, which is why 3P's and 4P's karts move in those two runs.
+
+Evidence: [battle-race-four-pads.inputs](../tests/battle-race-four-pads.inputs) and its
+[hashes](../tests/battle-race-four-pads-software.sha256). `tools/pilot.py --players 4 --only N` repeats
+the check of one pad. Not tried: three players, Speed Race, Challenge Game, real controllers.
+
 ## 2026-12-24 · Saved states of other versions
 
 Two patches in the stack raise the version of a saved state: the shared
