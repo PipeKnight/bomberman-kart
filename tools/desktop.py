@@ -28,6 +28,9 @@ LIB = ".dll" if os.name == "nt" else ".dylib" if sys.platform == "darwin" else "
 # From power-on without a card into the first Grand Prix race. By frame 6500 it has used all 81 vector programs that the kart and
 # classic modes needed in my tests; up to frame 10600 it needs no others.
 ROUTES = {"prepare": 7000}
+# Trigger travel in the racing layout. plPadInterrupt makes steps of 8 out of the pressures 8 to 135: 0 to 15 for the accelerator, which
+# moves the kart from step 8 on, but only the lowest two bits of the step for the brake. Its strength therefore starts again at 40.
+PEDALS = "72-128,16-39"
 RUNNER = "build/ps2run" + EXE
 
 
@@ -186,7 +189,7 @@ def play(args, slot, info, image, compiler):
     data = args.data_dir
     (data / "logs").mkdir(parents=True, exist_ok=True)
     env = environment(slot, compiler, args.api)
-    env.update(PS2_KEYS=str(data / "keys.ini"), PS2_PAD_PROFILE=args.controls)
+    env.update(PS2_KEYS=str(data / "keys.ini"), PS2_PAD_PROFILE=args.controls, PS2_PAD_PEDAL_RANGE=PEDALS)
     if args.multitap:
         env["PS2_MULTITAP"] = "1" if args.multitap == "on" else "0"
     if args.size:

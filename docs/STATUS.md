@@ -1,5 +1,22 @@
 # Bomberman Kart — development status
 
+## 2026-12-24 · Pedals on the triggers
+
+The game does react to pressure, but not evenly. `plPadInterrupt` makes steps of 8 out of the pressures 8 to 135. The
+accelerator uses all sixteen steps and moves the kart from the eighth on, at 72; from 128 it is full. For the brake
+only the lowest two bits of the step are kept, so its strength starts again from zero at 40, 72 and 104. That is
+the original program's own arithmetic. It explains every value measured: 16 brakes half, 32 fully, 47 not at all, 64 fully.
+
+With `--controls racing-triggers` or a wheel, the pedals' travel is therefore spread over 72-128 for the accelerator and
+16-39 for the brake. Speed of the kart after the same time in the recorded race, by trigger travel (software GS, virtual controller):
+
+| Travel | 6% | 15% | 27% | 39% | 51% | 64% | 76% | 88% | 100% |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Accelerator, speed reached | 192 | 198 | 198 | 205 | 211 | 217 | 223 | 229 | 235 |
+| Brake, speed left | 150 | 150 | 150 | 108 | 108 | 108 | 107 | 107 | 107 |
+
+Buttons and keys send full pressure and are not affected. The classic layout does not change. Not tried with a real trigger or wheel.
+
 ## 2026-12-24 · RecompLauncher profile
 
 [tools/check_profile.py](../tools/check_profile.py) plays the launcher's part with a package. On Linux, with SDL's dummy screen and

@@ -70,10 +70,10 @@ def main():
             raise SystemExit(f"Vector programs were not reused:\n{logs['window again'][-4000:]}")
         print(f"Package: runner built and run at 50 Hz and in a window; {built} vector programs compiled once and reused")
         subprocess.run(["cmake", "--build", work / "build", "-j", str(args.jobs), "--target", "ps2padtest"], check=True)
-        for layout in ("classic", "racing-triggers", "wheel"):
-            subprocess.run([work / ("build/ps2padtest" + desktop.EXE)], cwd=work, check=True, timeout=120,
-                           env=dict(env, PS2_PAD_PROFILE=layout), stdout=subprocess.DEVNULL)
-        print("Package: controller tests passed for the classic, racing trigger and wheel layouts")
+        for layout, pedals in (("classic", ""), ("racing-triggers", ""), ("wheel", ""), ("racing-triggers", desktop.PEDALS)):
+            subprocess.run([work / ("build/ps2padtest" + desktop.EXE)], cwd=work, check=True, timeout=120, stdout=subprocess.DEVNULL,
+                           env=dict(env, PS2_PAD_PROFILE=layout, **({"PS2_PAD_PEDAL_RANGE": pedals} if pedals else {})))
+        print("Package: controller tests passed for the classic, racing trigger and wheel layouts, and for this game's pedal range")
 
 
 if __name__ == "__main__":
