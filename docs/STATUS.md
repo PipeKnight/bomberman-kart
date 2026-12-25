@@ -1,31 +1,37 @@
 # Bomberman Kart — development status
 
-## 2026-12-25 · Speed on two and four slow cores
+## 2026-12-25 · Speed at 1x to 4x on slow cores
 
-Measured on a quiet machine with [tools/perf.py](../tools/perf.py), using the AVX2 runner that the 0.1.0 AppImage built there. **The machine has slow
-processor cores but a fast graphics card:** the slow cores of a Core i5-13500 at up to 3.5 GHz, and an RTX 4000 SFF Ada. One run per line, 994 frames
-each, not held to the speed of the game. The game needs 50 frames a second, so 20 ms for each.
+Four players on a split screen in Joy Park, measured on a quiet machine with [tools/perf.py](../tools/perf.py) and the AVX2 runner that the 0.1.0
+AppImage built there. **The machine has slow processor cores but a fast graphics card:** the slow cores of a Core i5-13500 at up to 3.5 GHz, and an
+RTX 4000 SFF Ada. One run per line, 949 frames each, not held to the speed of the game. The card showed the pictures in a window of 64x48. The
+game needs 50 frames a second, so 20 ms for each.
 
-| Scene, cores, scale | Average | Slowest 1% | Worst frame | Over 20 ms |
-| --- | --- | --- | --- | --- |
-| Race, 12 karts, 2 cores, 1x | 142.7 fps | 77.6 fps | 14.80 ms | 0 |
-| Four players, 2 cores, 1x | 119.1 fps | 64.2 fps | 17.23 ms | 0 |
-| Race, 12 karts, 2 cores, 2x | 123.9 fps | 69.1 fps | 17.43 ms | 0 |
-| Four players, 2 cores, 2x | 112.4 fps | 51.5 fps | 21.44 ms | 3 |
-| Race, 12 karts, 4 cores, 1x | 159.2 fps | 140.4 fps | 7.27 ms | 0 |
-| Four players, 4 cores, 1x | 150.8 fps | 93.4 fps | 12.71 ms | 0 |
-| Race, 12 karts, 4 cores, 2x | 149.6 fps | 132.2 fps | 7.74 ms | 0 |
-| Four players, 4 cores, 2x | 144.5 fps | 88.9 fps | 12.26 ms | 0 |
+| Scale | Cores | Average | Slowest 5% | Slowest 1% | Worst frame | Over 20 ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1x | 2 | 119.9 fps | 75.7 fps | 69.6 fps | 18.48 ms | 0 |
+| 1x | 4 | 152.5 fps | 101.8 fps | 98.4 fps | 10.30 ms | 0 |
+| 1x | 8 | 149.3 fps | 93.9 fps | 91.1 fps | 11.06 ms | 0 |
+| 2x | 2 | 112.1 fps | 63.9 fps | 53.2 fps | 21.40 ms | 1 |
+| 2x | 4 | 151.4 fps | 100.1 fps | 96.5 fps | 10.57 ms | 0 |
+| 2x | 8 | 154.2 fps | 102.8 fps | 99.4 fps | 10.26 ms | 0 |
+| 3x | 2 | 108.1 fps | 60.8 fps | 53.5 fps | 20.53 ms | 2 |
+| 3x | 4 | 149.9 fps | 99.3 fps | 96.2 fps | 10.47 ms | 0 |
+| 3x | 8 | 153.3 fps | 102.3 fps | 98.9 fps | 10.28 ms | 0 |
+| 4x | 2 | 99.4 fps | 55.4 fps | 49.3 fps | 21.84 ms | 4 |
+| 4x | 4 | 148.7 fps | 99.6 fps | 96.0 fps | 10.57 ms | 0 |
+| 4x | 8 | 152.1 fps | 101.9 fps | 98.6 fps | 10.26 ms | 0 |
 
-In these two scenes two such cores are enough for full speed at 1x. Four players at 2x on two cores have little room left: three frames took
-longer than 20 ms. Four cores keep every frame well below it.
+Four such cores keep every frame well below 20 ms, even at 4x, and eight add almost nothing. Two cores are enough at 1x. At 2x and 3x one and two
+frames took up to 1.4 ms too long, at 4x four, and the slowest 1% fall just below 50.
 
-**These figures are too low, probably most of all at 2x.** The runs had no real window, so the program copied every finished picture back from the
-card, which does not happen on a player's PC. `tools/perf.py --tiny-window` avoids that with a small window on a virtual screen; a new
-measurement that way, with 3x, 4x and eight cores, is prepared.
+**Earlier figures.** The race with 12 karts was measured only without a real window, where the program copies every picture back from the card:
+142.7 fps on two and 159.2 fps on four cores at 1x, 123.9 and 149.6 fps at 2x, no frame over 20 ms. I had expected such figures to be clearly too
+low. For four players, measured both ways, the averages differ by 5% at most. The figures of 24 December were too slow for another reason and no longer count.
 
-The figures say nothing about a slow graphics card. They also leave out showing the picture on a real screen, other courses, and the short stops while a
-vector program is compiled for the first time. These figures replace those of 24 December, which were too slow.
+**Not covered:** a slow graphics card, a real screen, other courses, and the short stops while a vector program is compiled for the first time. The
+script also asks the card for its own time per picture. That did not give usable figures: with so little to do the card lowered its clock,
+to 270 MHz at 1x and 1185 MHz at 4x, and at 4x it reported 8.2 ms on average.
 
 ## 2026-12-25 · Timing script for weak processors
 
