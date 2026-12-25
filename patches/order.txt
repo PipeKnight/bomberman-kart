@@ -102,4 +102,7 @@ upstream-timer-wait.patch
 upstream-vu0-known-flushed.patch
 build-simd.patch
 exact-lines.patch
+sound-driver.patch
+silent-clock.patch
+fullscreen-guard.patch
 host-uploads.patch

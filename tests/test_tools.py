@@ -125,6 +125,23 @@ class Player(unittest.TestCase):
                 self.assertEqual(archive.namelist(), ["VERSION", "runtime.zip"])
                 self.assertEqual(archive.read("runtime.zip"), inner.getvalue())
 
+    def test_the_package_takes_sources_and_misses_no_include(self):
+        import package
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder)
+            (source / "runtime").mkdir()
+            (source / "tests").mkdir()
+            for name, content in (("CMakeLists.txt", ""), ("LICENSE", ""), ("README.md", ""), ("runtime/a.cpp", '#include "b.h"\n#include "far.h"\n'), ("runtime/b.h", ""),
+                                  ("runtime/NOTICE", ""), ("runtime/notes.txt", ""), ("tests/check.py", "")):
+                (source / name).write_text(content)
+            names = [f.relative_to(source).as_posix() for f in package.runtime_files(source)]
+            self.assertEqual(names, ["CMakeLists.txt", "LICENSE", "runtime/NOTICE", "runtime/a.cpp", "runtime/b.h"])
+            self.assertFalse(any(map(package.wanted, ("tests/check.py", "runtime/../a.cpp", "other/a.cpp", "a.cpp"))))
+            (source / "runtime/c.hpp").write_text('#include "table.tab"\n')
+            (source / "runtime/table.tab").write_text("")
+            with self.assertRaisesRegex(RuntimeError, "runtime/table.tab"):
+                package.runtime_files(source)
+
     def test_the_version_stands_in_one_place(self):
         import package
         for name in ("Launcher.cs", "appdata.xml"):

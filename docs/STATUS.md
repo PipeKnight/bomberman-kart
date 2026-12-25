@@ -1,5 +1,26 @@
 # Bomberman Kart — development status
 
+## 2026-12-25 · Sound driver, silent clock, full screen and slow uploads
+
+Four fixes from my other PS2 ports are in the source for 0.1.1, which is not released:
+
+- [sound-driver.patch](../patches/sound-driver.patch) (Battle Gear 3): without a usable sound driver the game starts without sound.
+- [silent-clock.patch](../patches/silent-clock.patch) (Battle Gear 3): without a sound device, light scenes ran 3 to 6% too fast.
+- [fullscreen-guard.patch](../patches/fullscreen-guard.patch) (Enthusia): full screen on X11 without a window manager.
+- [host-uploads.patch](../patches/host-uploads.patch) (Racing Battle), new form: it adds up the time lost to slow uploads and changes over
+  after 250 ms in a row. The form in 0.1.0 looked at large copies only and missed real slow starts of Battle Gear 3.
+
+The runtime's own tests for all four pass, the full-screen one on a bare X server and under openbox. I have not tried the first three by hand
+in this game. The slow start has still not happened here either.
+
+The 0.1.0 runner and the new one drew the same 122 pictures in six scenes at 1x and again at 2x, and ended in the same states: a race, four
+players, two Random Challenge races, a classic match, and a replay with the podium. At 4x, a race with uploads slowed on purpose from the 100th on
+changed over, and its 8 pictures and final state match a normal run, which did not change over. All of this ran on an NVIDIA card under Linux.
+
+The package now takes the runtime's sources and licences by one rule, shared with the check, and leaves its scripts out. The check of the finished
+package also builds and runs four of the runtime's tests. The Linux AppImage and archive pass both. Windows and macOS packages with these
+changes have not been built yet.
+
 ## 2026-12-25 · Speed at 1x to 4x on slow cores
 
 Four players on a split screen in Joy Park, measured on a quiet machine with [tools/perf.py](../tools/perf.py) and the AVX2 runner that the 0.1.0
