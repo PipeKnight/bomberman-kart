@@ -1,7 +1,8 @@
-"""Time a Grand Prix race start with all karts from a saved state, 1x and 2x, on all cores and on two of them.
+"""Time two races from saved states, 1x and 2x, on two and on four processor cores: the start of a Grand Prix race with all 12 karts,
+and four players on a split screen.
 
-Meaningful only while nothing else uses the machine; the coordinator runs it. The input is the recorded race
-(tests/grand-prix-race.inputs) given as --press and --axis, so no driver process takes part. Every measured run comes after an
+Meaningful only while nothing else uses the machine; the coordinator runs it. The input is recorded, so no driver process takes part:
+the first scene gets it as --press and --axis, the second through four virtual controllers. Every measured run comes after an
 unmeasured one at the same scale, and the script fails if a measured run compiled or interpreted a vector program. Drawing is
 uncapped and goes to SDL's dummy video driver, so the figures leave out presenting to a real screen. Method: perf.py of
 the The Fast and the Furious project.
@@ -15,11 +16,22 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-FIRST = 5190        # the frame of the saved state
+# scene: saved state in the work folder, its frame, recorded input
+SCENES = {"race": ("runs/race1/state.bin", 5190, "grand-prix-race.inputs"),
+          "four": ("runs/four-players/state.bin", 5990, "four-player-race.inputs")}
 BUDGET = 20.0       # ms per frame at 50 Hz
 PAUSE = 1000.0      # a longer frame means that the server's queue paused the job: the run does not count
 BUTTONS = {3: "start", 4: "up", 5: "right", 6: "down", 7: "left", 8: "l2", 9: "r2", 10: "l1", 11: "r1", 12: "triangle",
            13: "circle", 14: "cross", 15: "square"}
+
+
+def usable(any_core):
+    """The cores this script may use now: on an Intel processor with two kinds of cores only the slow ones, unless any_core."""
+    allowed, slow = sorted(os.sched_getaffinity(0)), Path("/sys/devices/cpu_atom/cpus")
+    if any_core or not slow.is_file():
+        return allowed
+    ends = [list(map(int, part.split("-"))) for part in slow.read_text().strip().split(",")]
+    return [core for core in allowed if any(e[0] <= core <= e[-1] for e in ends)]
 
 
 def presses(path, end):
@@ -39,15 +51,35 @@ def presses(path, end):
     return options
 
 
+def controllers(path, first, end):
+    """The recorded four pads as steps for virtual controllers (PS2_PAD_SCRIPT). Sticks are taken every fourth frame."""
+    names = {12: "y", 13: "b", 14: "a", 15: "x", 10: "leftshoulder", 11: "rightshoulder"}
+    rows = {int(r[0]): list(map(int, r[1:9])) for r in (line.split() for line in path.read_text().splitlines())}
+    steps, now, held = [(first, f"plug {pad}") for pad in range(4)], [0, 128] * 4, {}
+    for frame in range(first, end + 1):
+        now = rows.get(frame, now)
+        for pad in range(4):
+            if frame % 4 == 0:
+                steps.append((frame, f"axis {pad} leftx {max(-32768, min(32767, (now[2 * pad + 1] - 128) * 258))} 4"))
+            for bit, name in names.items():
+                if now[2 * pad] >> bit & 1 and frame < end:
+                    held.setdefault((pad, name), frame)
+                elif (pad, name) in held:
+                    start = held.pop((pad, name))
+                    steps.append((start, f"button {pad} {name} {frame - start}"))
+    return "".join(f"{frame} {step}\n" for frame, step in sorted(steps, key=lambda s: s[0]))
+
+
 def measure(rows, skip=5):
     """rows: frame, wall ms, CPU ms, waits for window and sound, shapes, interpreted vector programs. Loading takes the first few."""
     rows = rows[skip:]
     wall = sorted(float(r[1]) for r in rows)
     cpu = sorted(float(r[2]) for r in rows)
     at = lambda values, part: values[min(len(values) - 1, int(len(values) * part))]
-    slowest = wall[-max(1, len(wall) // 100):]
+    slowest, slow = wall[-max(1, len(wall) // 100):], wall[-max(1, len(wall) // 20):]
     return {"frames": len(wall), "average_fps": round(len(wall) * 1000 / sum(wall), 1),
             "one_percent_low_fps": round(len(slowest) * 1000 / sum(slowest), 1),
+            "slowest_5_percent_fps": round(len(slow) * 1000 / sum(slow), 1),
             "median_ms": at(wall, .5), "p95_ms": at(wall, .95), "p99_ms": at(wall, .99), "worst_ms": wall[-1],
             "worst_frame": int(max(rows, key=lambda r: float(r[1]))[0]), "over_20_ms": sum(m > BUDGET for m in wall),
             "median_cpu_ms": at(cpu, .5), "average_cpu_ms": round(sum(cpu) / len(cpu), 2),
@@ -57,38 +89,51 @@ def measure(rows, skip=5):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--work", type=Path, default=ROOT / "local")
-    parser.add_argument("--state", type=Path, help="default: runs/race1/state.bin in the work folder, saved at frame 5190")
+    parser.add_argument("--scenes", nargs="+", choices=SCENES, default=list(SCENES))
     parser.add_argument("--build", default="build", help="folder of the runner in the work folder, such as build-avx2")
     parser.add_argument("--runner", type=Path)
-    parser.add_argument("--frames", type=int, default=1200)
-    parser.add_argument("--cores", type=int, nargs="+", default=[0, 2], help="how many of the allowed cores; 0: all")
+    parser.add_argument("--frames", type=int, default=1000)
+    parser.add_argument("--cores", type=int, nargs="+", default=[2, 4], help="how many of the allowed cores; 0: all")
+    parser.add_argument("--any-core", action="store_true", help="also take the fast cores of a processor with two kinds; for dry runs")
     parser.add_argument("--scales", type=int, nargs="+", default=[1, 2])
     parser.add_argument("--check-state", action="store_true", help="save a state at the end of the unmeasured runs")
     args = parser.parse_args()
     work = args.work.resolve()
     info = json.loads((work / "game/disc.json").read_text())
-    state = (args.state or work / "runs/race1/state.bin").resolve(strict=True)
+    states = {scene: (work / SCENES[scene][0]).resolve(strict=True) for scene in args.scenes}
     runner = (args.runner or work / args.build / "ps2run").resolve(strict=True)
     out, vu = (work / args.build.replace("build", kind, 1) for kind in ("perf", "perf-vu"))
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir()
     vu.mkdir(exist_ok=True)
-    end, allowed = FIRST + args.frames, sorted(os.sched_getaffinity(0))
-    inputs = presses(ROOT / "tests/grand-prix-race.inputs", end)
-    results = {"allowed_cores": allowed, "load_before": os.getloadavg()}
+    allowed = lambda: usable(args.any_core)     # asked for each run: a server can move its jobs to other cores
+    results = {"allowed_cores": allowed(), "load_before": os.getloadavg()}
 
-    def run(name, scale, cores, save=False):
+    def run(scene, name, scale, count, prepare=False):
+        cores = allowed()[:count] if count else allowed()
+        if len(cores) < max(count, 1):
+            raise RuntimeError(f"{max(count, 1)} slow cores wanted, {len(cores)} allowed; this script may run on {sorted(os.sched_getaffinity(0))}")
         folder = out / name
         folder.mkdir()
+        first, inputs = SCENES[scene][1], ROOT / "tests" / SCENES[scene][2]
+        end = first + args.frames
         env = {k: v for k, v in os.environ.items() if not k.startswith("PS2_")}
         env.update(PS2_EE_LIVE="0", PS2_NO_LOG_COPY="1", PS2_GPU_BACKEND="vulkan", PS2_VU_CXX=shutil.which("clang++-18") or "clang++",
                    PS2_VU_LIVE=str(vu), PS2_VU_LIVE_DRAIN="1", PS2_SCALE=str(scale), PS2_AUTO_SCALE="0", PS2_NO_LIMIT="1",
                    PS2_NO_SDL_PICTURE="1",  # without a screen SDL would draw every picture again on the processor
                    PS2_FRAME_LOG="frames.txt", SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
-        command = [runner, work / "game" / info["program"], "--disc", info["image"], info["video"], "--load-state", state,
+        if scene == "four":
+            (folder / "pads.txt").write_text(controllers(inputs, first, end))
+            env.update(PS2_MULTITAP="1", PS2_PAD_SCRIPT=str(folder / "pads.txt"))
+            pads = []
+        else:
+            pads = presses(inputs, end)
+        command = [runner, work / "game" / info["program"], "--disc", info["image"], info["video"], "--load-state", states[scene],
                    "--frames", str(end), "--window", "--game-dir", folder, "--quick-dir", folder, "--no-record",
-                   "--misses", "misses.txt", *inputs]
-        if save:
+                   "--misses", "misses.txt", *pads]
+        if prepare:             # pictures to see that the scene is the right one
+            command += ["--frames-dir", folder, "--frame-at", str(first + args.frames // 2), "--frame-at", str(end - 5)]
+        if prepare and args.check_state:
             command += ["--save-state", f"{end - 10}:{folder / 'state.bin'}"]
         with (folder / "run.log").open("wb") as log:
             subprocess.run([str(c) for c in command], cwd=folder, env=env, stdout=log, stderr=subprocess.STDOUT, check=True,
@@ -100,32 +145,36 @@ def main():
         return [line.split() for line in (folder / "frames.txt").read_text().splitlines()[1:]]
 
     known = lambda: {p.name for p in vu.iterdir()}
-    for scale in args.scales:
-        for attempt in range(1, 5):     # until every vector program of the scene is in the folder
-            before = known()
-            rows = run(f"prepare-{scale}x-{attempt}", scale, allowed, args.check_state)
-            if known() == before and not sum(int(r[6]) for r in rows[5:]):
-                break
-        else:
-            raise RuntimeError("vector programs were still being compiled in the fourth unmeasured run")
-    ready = known()
-    for count in args.cores:
-        cores = allowed[:count] if count else allowed
+    for scene in args.scenes:
         for scale in args.scales:
-            name = f"{len(cores)}-cores-{scale}x"
-            for attempt in range(3):
-                shutil.rmtree(out / name, ignore_errors=True)
-                rows = run(name, scale, cores)
-                paused = max(float(r[1]) for r in rows[5:])
-                if paused < PAUSE:
+            for attempt in range(1, 5):     # until every vector program of the scene is in the folder
+                before = known()
+                rows = run(scene, f"{scene}-prepare-{scale}x-{attempt}", scale, 0, True)
+                if known() == before and not sum(int(r[6]) for r in rows[5:]):
                     break
-                print(f"{name}: paused for {paused / 1000:.0f} s, measuring again", flush=True)
             else:
-                raise RuntimeError(f"{name}: paused three times")
-            results[name] = measure(rows)
-            print(name, json.dumps(results[name]), flush=True)
-            if known() != ready or results[name]["interpreted_vector_calls"]:
-                raise RuntimeError(f"{name}: a vector program was compiled or interpreted while measuring")
+                raise RuntimeError("vector programs were still being compiled in the fourth unmeasured run")
+    ready = known()
+    for scale in args.scales:       # 1x first: a run that is cut off then has the more important half
+        for scene in args.scenes:
+            for count in args.cores:
+                name = f"{scene}-{count or 'all'}-cores-{scale}x"
+                for attempt in range(3):
+                    shutil.rmtree(out / name, ignore_errors=True)
+                    before = allowed()
+                    rows = run(scene, name, scale, count)
+                    paused = max(float(r[1]) for r in rows[5:])
+                    if paused < PAUSE:
+                        break
+                    print(f"{name}: paused for {paused / 1000:.0f} s, measuring again", flush=True)
+                else:
+                    raise RuntimeError(f"{name}: paused three times")
+                results[name] = {**measure(rows), "cores": before[:count] if count else before}
+                if allowed() != before:
+                    raise RuntimeError(f"{name}: the machine moved this script to other cores while measuring")
+                print(name, json.dumps(results[name]), flush=True)
+                if known() != ready or results[name]["interpreted_vector_calls"]:
+                    raise RuntimeError(f"{name}: a vector program was compiled or interpreted while measuring")
     results["load_after"] = os.getloadavg()
     results["vector_programs"] = len(ready)
     (out / "results.json").write_text(json.dumps(results, indent=2) + "\n")

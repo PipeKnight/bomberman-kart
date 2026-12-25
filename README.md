@@ -19,7 +19,7 @@ Everything was tested with programs that press the buttons, on Linux and without
 | Not tested by hand | Screen, sound and films, real controllers |
 | Not tested with a disc | A real Windows PC and a Mac. There the packages were only built, and tested with a made-up program |
 | Challenge Games | The first type of each of the five, played to the result with four controllers |
-| Not played to a result | Random Challenge |
+| Random Challenge | One whole round of three games with four controllers, up to the podium |
 | Not seen | The courses that are locked at first, Auto Save, a loaded ghost |
 
 [Status](docs/STATUS.md) names the evidence, [acceptance](docs/ACCEPTANCE.md) what is open, and [launcher features](docs/LAUNCHER.md) what

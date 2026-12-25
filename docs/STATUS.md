@@ -1,5 +1,25 @@
 # Bomberman Kart — development status
 
+## 2026-12-25 · Timing script for weak processors
+
+[tools/perf.py](../tools/perf.py) now times two scenes on two and on four cores, at 1x and 2x, 1,000 frames each: the start of a Grand Prix
+race with all 12 karts, and a new one, four players on a split screen. That one takes its input from
+[four-player-race.inputs](../tests/four-player-race.inputs) through four virtual controllers. On an Intel processor with fast and slow cores
+the script uses only the slow ones. It stops when it may not run there or is moved during a measurement: in a first dry run
+the test server had moved it to the fast cores. `--any-core` turns that off for dry runs.
+
+The dry runs on the busy server finished, showed the right races and compiled no vector program while measuring. Their figures say nothing;
+the measurement on a quiet machine is still to come.
+
+## 2026-12-25 · Random Challenge
+
+One whole round with four controllers, from the menu through three games to the podium and back to the title, in several runs
+that each went on from the last saved state. Runner of release 0.1.0, software renderer, no missing code. The game chose Jump Bomb, a timed
+battle at the airport and a one-lap Battle Race at night. After each came the table with the total; player 2 won.
+
+The last race took 23 minutes of game time, because my first script cannot drive a lap; the driver for races then finished it. X
+does not leave the replay after a race, Start does. Other choices of games were not seen.
+
 ## 2026-12-25 · The five Challenge Games
 
 A script played TYPE 1 of each challenge game with four controllers through the multitap, from the menu to the result, with the runner of
@@ -15,8 +35,11 @@ release 0.1.0 and the software renderer. No missing code in any of them. I looke
 
 The football run hit my time limit on the busy test machine at about frame 18,750, some 1,300 frames after the result appeared.
 
-Not covered: a goal in football, a hit in Survival Kart, the other types, and Random Challenge. Behind the result of Survival Kart
-the camera goes past the wall of the arena and shows a plain dark green area where the ground ends. I have not compared this with a console.
+Not covered: a goal in football, a hit in Survival Kart, and the other types.
+
+Behind the result of Survival Kart the camera goes past the wall of the arena and shows a plain dark green area where the ground ends. The
+whole run on the graphics card shows the same area in the same place, so it is most likely the game's own picture. That is no proof: both
+renderers draw what the same emulated processors send them. I have not compared it with a console.
 
 ## 2026-12-24 · Slow uploads on some starts
 

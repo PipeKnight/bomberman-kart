@@ -20,7 +20,7 @@ Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence
 - [x] The eight courses open at first, raced with four players (software, headless)
 - [ ] The courses that are locked at first
 - [x] The five Challenge Games played to a result with four controllers, TYPE 1 (scripted, software renderer)
-- [ ] Random Challenge played to a result
+- [x] Random Challenge played from the menu to the podium with four controllers (scripted, software renderer)
 - [ ] Auto Save; load a saved ghost
 - [x] Two-player battle race; each pad moves its own kart
 - [x] Wide mode in menus and at the race start (software, viewed at 16:9)
