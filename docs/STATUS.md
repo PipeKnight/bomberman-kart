@@ -1,5 +1,28 @@
 # Bomberman Kart — development status
 
+## 2026-12-25 · Speed on two and four slow cores
+
+Measured on a quiet machine with [tools/perf.py](../tools/perf.py), using the AVX2 runner that the 0.1.0 AppImage built there. **The machine has slow
+processor cores but a fast graphics card:** the slow cores of a Core i5-13500 at up to 3.5 GHz, and an RTX 4000 SFF Ada. One run per line, 994 frames
+each, not held to the speed of the game. The game needs 50 frames a second, so 20 ms for each.
+
+| Scene, cores, scale | Average | Slowest 1% | Worst frame | Over 20 ms |
+| --- | --- | --- | --- | --- |
+| Race, 12 karts, 2 cores, 1x | 142.7 fps | 77.6 fps | 14.80 ms | 0 |
+| Four players, 2 cores, 1x | 119.1 fps | 64.2 fps | 17.23 ms | 0 |
+| Race, 12 karts, 2 cores, 2x | 123.9 fps | 69.1 fps | 17.43 ms | 0 |
+| Four players, 2 cores, 2x | 112.4 fps | 51.5 fps | 21.44 ms | 3 |
+| Race, 12 karts, 4 cores, 1x | 159.2 fps | 140.4 fps | 7.27 ms | 0 |
+| Four players, 4 cores, 1x | 150.8 fps | 93.4 fps | 12.71 ms | 0 |
+| Race, 12 karts, 4 cores, 2x | 149.6 fps | 132.2 fps | 7.74 ms | 0 |
+| Four players, 4 cores, 2x | 144.5 fps | 88.9 fps | 12.26 ms | 0 |
+
+In these two scenes two such cores are enough for full speed at 1x. Four players at 2x on two cores have little room left: three frames took
+longer than 20 ms. Four cores keep every frame well below it.
+
+The figures say nothing about a slow graphics card. They also leave out showing the picture on a real screen, other courses, and the short stops while a
+vector program is compiled for the first time. These figures replace those of 24 December, which were too slow.
+
 ## 2026-12-25 · Timing script for weak processors
 
 [tools/perf.py](../tools/perf.py) now times two scenes on two and on four cores, at 1x and 2x, 1,000 frames each: the start of a Grand Prix
@@ -8,8 +31,7 @@ race with all 12 karts, and a new one, four players on a split screen. That one 
 the script uses only the slow ones. It stops when it may not run there or is moved during a measurement: in a first dry run
 the test server had moved it to the fast cores. `--any-core` turns that off for dry runs.
 
-The dry runs on the busy server finished, showed the right races and compiled no vector program while measuring. Their figures say nothing;
-the measurement on a quiet machine is still to come.
+The dry runs on the busy server finished, showed the right races and compiled no vector program while measuring. Their figures say nothing.
 
 ## 2026-12-25 · Random Challenge
 
@@ -436,7 +458,7 @@ Checked: guest memory at frame 6380 is byte-identical to the recorded race playe
 ran beside other jobs, so its figures say nothing.
 
 **Both measurements of 24 December are too slow.** Without a screen, SDL drew every picture a second time on the processor,
-which does not happen on a player's PC. The timing script now leaves that out; a new measurement is due.
+which does not happen on a player's PC. The timing script now leaves that out, and the measurement of 25 December replaces both.
 
 **First measurement**, 24 December 2026, 06:48-06:50: eight E-cores at
 3.5 GHz, our other jobs paused, the graphics card (RTX 4000 SFF Ada) free, another project's
