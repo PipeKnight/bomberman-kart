@@ -1,5 +1,20 @@
 # Bomberman Kart — development status
 
+## 2026-12-25 · The setup prepares the graphics card
+
+At the first start the window stayed black while the graphics driver compiled the game's shaders. The setup now does this at its end, as in my Kaido Racer
+port: it runs two pictures without a window, and the driver keeps the shaders. Finished AppImage, real disc, NVIDIA card under Linux, busy server,
+two runs each, every run with an empty shader cache:
+
+| First start | Until the second picture was done |
+| --- | --- |
+| Without the step | 15.4 and 18.3 s |
+| After the step, which took 16.6 and 13.1 s | 2.3 and 1.8 s |
+
+A whole setup from the finished AppImage without a usable card also ended well and said that the card was not prepared. The two cases were tested
+apart: I have not run the whole setup with a card in one go. Whether other cards, Windows and macOS keep the shaders is not tested. The wait comes back once
+when the driver is updated or its cache is emptied.
+
 ## 2026-12-25 · Sound driver, silent clock, full screen and slow uploads
 
 Four fixes from my other PS2 ports are in the source for 0.1.1, which is not released:
