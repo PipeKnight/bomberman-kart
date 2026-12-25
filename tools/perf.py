@@ -4,16 +4,20 @@ and four players on a split screen.
 Meaningful only while nothing else uses the machine; the coordinator runs it. The input is recorded, so no driver process takes part:
 the first scene gets it as --press and --axis, the second through four virtual controllers. Every measured run comes after an
 unmeasured one at the same scale, and the script fails if a measured run compiled or interpreted a vector program. Drawing is
-uncapped and goes to SDL's dummy video driver, so the figures leave out presenting to a real screen. Method: perf.py of
+uncapped. Without --tiny-window it goes to SDL's dummy video driver; the program then copies every picture back from the graphics card, which a
+player's PC does not do, and the figures come out too low, most of all at 2x and more. With --tiny-window the card shows the pictures itself, in a
+window of 64x48 on a virtual screen (needs Xvfb and xdotool). Neither covers presenting to a real screen. Method: perf.py of
 the The Fast and the Furious project.
 """
 import argparse
+import contextlib
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 # scene: saved state in the work folder, its frame, recorded input
@@ -97,6 +101,36 @@ def card(path):
     return {"pictures": len(ms), "average_ms": round(sum(ms) / len(ms), 2), "p95_ms": round(ms[int(len(ms) * .95)], 2), "worst_ms": round(ms[-1], 2)}
 
 
+def shrink(process, env):
+    """Make the program's window 64x48 as soon as it is there, because a virtual screen is slow to fill; returns the size it then has."""
+    ask = lambda *words: subprocess.run(["xdotool", *words], env=env, capture_output=True, text=True, timeout=5).stdout
+    while process.poll() is None:
+        if window := ask("search", "--onlyvisible", "--pid", str(process.pid)).split():
+            ask("windowsize", "--sync", window[-1], "64", "48")
+            size = dict(line.split("=") for line in ask("getwindowgeometry", "--shell", window[-1]).split())
+            return f"{size.get('WIDTH')}x{size.get('HEIGHT')}"
+        time.sleep(.02)
+    return "no window"
+
+
+@contextlib.contextmanager
+def virtual_screen(wanted):
+    """A virtual screen of its own on a free display number, or nothing."""
+    if not wanted:
+        yield None
+        return
+    server = subprocess.Popen(["Xvfb", "-displayfd", "1", "-screen", "0", "640x480x24", "-nolisten", "tcp", "-noreset"],
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    try:
+        number = server.stdout.readline().strip()
+        if not number:
+            raise RuntimeError("Xvfb did not start")
+        yield ":" + number
+    finally:
+        server.terminate()
+        server.wait()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--work", type=Path, default=ROOT / "local")
@@ -108,8 +142,16 @@ def main():
     parser.add_argument("--any-core", action="store_true", help="also take the fast cores of a processor with two kinds; for dry runs")
     parser.add_argument("--scales", type=int, nargs="+", default=[1, 2])
     parser.add_argument("--runs", nargs="+", metavar="SCALE:CORES", help="these runs in this order, such as 4:2 4:8, instead of --scales and --cores")
+    parser.add_argument("--tiny-window", action="store_true", help="let the card show the pictures in a 64x48 window on a virtual screen")
+    parser.add_argument("--limit", type=float, default=1e9, metavar="SECONDS", help="start no further run after this time")
     parser.add_argument("--check-state", action="store_true", help="save a state at the end of the unmeasured runs")
     args = parser.parse_args()
+    with virtual_screen(args.tiny_window) as display:
+        time_races(args, display)
+
+
+def time_races(args, display):
+    began, method = time.monotonic(), "window 64x48, direct" if display else "no window, picture copied back"
     # 1x first: a run that is cut off then has the more important half
     runs = [tuple(map(int, r.split(":"))) for r in args.runs] if args.runs else [(s, c) for s in args.scales for c in args.cores]
     scales = list(dict.fromkeys(s for s, _ in runs))
@@ -137,6 +179,9 @@ def main():
                    PS2_VU_LIVE=str(vu), PS2_VU_LIVE_DRAIN="1", PS2_SCALE=str(scale), PS2_AUTO_SCALE="0", PS2_NO_LIMIT="1",
                    PS2_NO_SDL_PICTURE="1",  # without a screen SDL would draw every picture again on the processor
                    PS2_FRAME_LOG="frames.txt", SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
+        if display:
+            del env["PS2_NO_SDL_PICTURE"]
+            env.update(SDL_VIDEODRIVER="x11", DISPLAY=display, PS2_WINDOW_SIZE="320x240")
         if scene == "four":
             (folder / "pads.txt").write_text(controllers(inputs, first, end))
             env.update(PS2_MULTITAP="1", PS2_PAD_SCRIPT=str(folder / "pads.txt"))
@@ -152,30 +197,51 @@ def main():
         if prepare and args.check_state:
             command += ["--save-state", f"{end - 10}:{folder / 'state.bin'}"]
         with (folder / "run.log").open("wb") as log:
-            subprocess.run([str(c) for c in command], cwd=folder, env=env, stdout=log, stderr=subprocess.STDOUT, check=True,
-                           timeout=400, preexec_fn=lambda: os.sched_setaffinity(0, cores))
+            process = subprocess.Popen([str(c) for c in command], cwd=folder, env=env, stdout=log, stderr=subprocess.STDOUT,
+                                       preexec_fn=lambda: os.sched_setaffinity(0, cores))
+            try:
+                size = shrink(process, env) if display else ""
+                while prepare and process.poll() is None and shutil.which("nvidia-smi"):    # the card's clock belongs to its own time
+                    clock = subprocess.run(["nvidia-smi", "--query-gpu=clocks.gr", "--format=csv,noheader,nounits"], capture_output=True, text=True)
+                    clocks.append(int(clock.stdout.split()[0]))
+                    time.sleep(.3)
+                process.wait(400)
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.wait()
         text = (folder / "run.log").read_text(errors="replace")
         misses = folder / "misses.txt"
+        if process.returncode or display and (size != "64x48" or "presenting through WebGPU" not in text):
+            raise RuntimeError(f"Exit code {process.returncode}, window {size or 'none'}: {folder / 'run.log'}")
         if f"stopped after {end} frames" not in text or "WebGPU unavailable" in text or misses.exists() and misses.stat().st_size:
             raise RuntimeError(f"Incomplete run or no GPU: {folder / 'run.log'}")
         return [line.split() for line in (folder / "frames.txt").read_text().splitlines()[1:]]
 
+    print("method:", method, flush=True)
+    results["method"], clocks = method, []
     known = lambda: {p.name for p in vu.iterdir()}
     for scene in args.scenes:
         for scale in scales:
             for attempt in range(1, 5):     # until every vector program of the scene is in the folder
                 before = known()
+                clocks.clear()
                 rows = run(scene, f"{scene}-prepare-{scale}x-{attempt}", scale, 0, True)
                 if known() == before and not sum(int(r[6]) for r in rows[5:]):
                     break
             else:
                 raise RuntimeError("vector programs were still being compiled in the fourth unmeasured run")
             results[f"{scene}-card-{scale}x"] = card(out / f"{scene}-prepare-{scale}x-{attempt}" / "card.txt")
+            if clocks:
+                results[f"{scene}-card-{scale}x"]["clock_mhz"] = sorted(clocks)[len(clocks) // 2]
             print(f"{scene}-card-{scale}x", json.dumps(results[f"{scene}-card-{scale}x"]), flush=True)
     ready = known()
     for scale, count in runs:
         for scene in args.scenes:
             name = f"{scene}-{count or 'all'}-cores-{scale}x"
+            if time.monotonic() - began > args.limit:
+                print(f"{name}: left out, no time", flush=True)
+                continue
             for attempt in range(3):
                 shutil.rmtree(out / name, ignore_errors=True)
                 before = allowed()
@@ -186,7 +252,7 @@ def main():
                 print(f"{name}: paused for {paused / 1000:.0f} s, measuring again", flush=True)
             else:
                 raise RuntimeError(f"{name}: paused three times")
-            results[name] = {**measure(rows), "cores": before[:count] if count else before}
+            results[name] = {**measure(rows, 50 if display else 5), "cores": before[:count] if count else before}
             if allowed() != before:
                 raise RuntimeError(f"{name}: the machine moved this script to other cores while measuring")
             print(name, json.dumps(results[name]), flush=True)

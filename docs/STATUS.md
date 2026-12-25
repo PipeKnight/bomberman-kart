@@ -20,6 +20,10 @@ each, not held to the speed of the game. The game needs 50 frames a second, so 2
 In these two scenes two such cores are enough for full speed at 1x. Four players at 2x on two cores have little room left: three frames took
 longer than 20 ms. Four cores keep every frame well below it.
 
+**These figures are too low, probably most of all at 2x.** The runs had no real window, so the program copied every finished picture back from the
+card, which does not happen on a player's PC. `tools/perf.py --tiny-window` avoids that with a small window on a virtual screen; a new
+measurement that way, with 3x, 4x and eight cores, is prepared.
+
 The figures say nothing about a slow graphics card. They also leave out showing the picture on a real screen, other courses, and the short stops while a
 vector program is compiled for the first time. These figures replace those of 24 December, which were too slow.
 
