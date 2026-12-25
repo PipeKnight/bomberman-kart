@@ -86,6 +86,17 @@ def measure(rows, skip=5):
             "interpreted_vector_calls": sum(int(r[6]) for r in rows)}
 
 
+def card(path):
+    """The graphics card's own time per picture, from the renderer's profile: frame, number, kind, nanoseconds of each step. Every step runs
+    by itself there, so the sum is rather too high than too low."""
+    frames = {}
+    for line in path.read_text().splitlines():
+        frame, _, _, ns = line.split()[:4]
+        frames[frame] = frames.get(frame, 0) + int(ns) / 1e6
+    ms = sorted(frames.values())
+    return {"pictures": len(ms), "average_ms": round(sum(ms) / len(ms), 2), "p95_ms": round(ms[int(len(ms) * .95)], 2), "worst_ms": round(ms[-1], 2)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--work", type=Path, default=ROOT / "local")
@@ -96,8 +107,12 @@ def main():
     parser.add_argument("--cores", type=int, nargs="+", default=[2, 4], help="how many of the allowed cores; 0: all")
     parser.add_argument("--any-core", action="store_true", help="also take the fast cores of a processor with two kinds; for dry runs")
     parser.add_argument("--scales", type=int, nargs="+", default=[1, 2])
+    parser.add_argument("--runs", nargs="+", metavar="SCALE:CORES", help="these runs in this order, such as 4:2 4:8, instead of --scales and --cores")
     parser.add_argument("--check-state", action="store_true", help="save a state at the end of the unmeasured runs")
     args = parser.parse_args()
+    # 1x first: a run that is cut off then has the more important half
+    runs = [tuple(map(int, r.split(":"))) for r in args.runs] if args.runs else [(s, c) for s in args.scales for c in args.cores]
+    scales = list(dict.fromkeys(s for s, _ in runs))
     work = args.work.resolve()
     info = json.loads((work / "game/disc.json").read_text())
     states = {scene: (work / SCENES[scene][0]).resolve(strict=True) for scene in args.scenes}
@@ -132,6 +147,7 @@ def main():
                    "--frames", str(end), "--window", "--game-dir", folder, "--quick-dir", folder, "--no-record",
                    "--misses", "misses.txt", *pads]
         if prepare:             # pictures to see that the scene is the right one
+            env["PS2_GPU_PROFILE"] = f"{first + args.frames * 3 // 10},{first + args.frames // 2},{folder / 'card.txt'}"
             command += ["--frames-dir", folder, "--frame-at", str(first + args.frames // 2), "--frame-at", str(end - 5)]
         if prepare and args.check_state:
             command += ["--save-state", f"{end - 10}:{folder / 'state.bin'}"]
@@ -146,7 +162,7 @@ def main():
 
     known = lambda: {p.name for p in vu.iterdir()}
     for scene in args.scenes:
-        for scale in args.scales:
+        for scale in scales:
             for attempt in range(1, 5):     # until every vector program of the scene is in the folder
                 before = known()
                 rows = run(scene, f"{scene}-prepare-{scale}x-{attempt}", scale, 0, True)
@@ -154,27 +170,28 @@ def main():
                     break
             else:
                 raise RuntimeError("vector programs were still being compiled in the fourth unmeasured run")
+            results[f"{scene}-card-{scale}x"] = card(out / f"{scene}-prepare-{scale}x-{attempt}" / "card.txt")
+            print(f"{scene}-card-{scale}x", json.dumps(results[f"{scene}-card-{scale}x"]), flush=True)
     ready = known()
-    for scale in args.scales:       # 1x first: a run that is cut off then has the more important half
+    for scale, count in runs:
         for scene in args.scenes:
-            for count in args.cores:
-                name = f"{scene}-{count or 'all'}-cores-{scale}x"
-                for attempt in range(3):
-                    shutil.rmtree(out / name, ignore_errors=True)
-                    before = allowed()
-                    rows = run(scene, name, scale, count)
-                    paused = max(float(r[1]) for r in rows[5:])
-                    if paused < PAUSE:
-                        break
-                    print(f"{name}: paused for {paused / 1000:.0f} s, measuring again", flush=True)
-                else:
-                    raise RuntimeError(f"{name}: paused three times")
-                results[name] = {**measure(rows), "cores": before[:count] if count else before}
-                if allowed() != before:
-                    raise RuntimeError(f"{name}: the machine moved this script to other cores while measuring")
-                print(name, json.dumps(results[name]), flush=True)
-                if known() != ready or results[name]["interpreted_vector_calls"]:
-                    raise RuntimeError(f"{name}: a vector program was compiled or interpreted while measuring")
+            name = f"{scene}-{count or 'all'}-cores-{scale}x"
+            for attempt in range(3):
+                shutil.rmtree(out / name, ignore_errors=True)
+                before = allowed()
+                rows = run(scene, name, scale, count)
+                paused = max(float(r[1]) for r in rows[5:])
+                if paused < PAUSE:
+                    break
+                print(f"{name}: paused for {paused / 1000:.0f} s, measuring again", flush=True)
+            else:
+                raise RuntimeError(f"{name}: paused three times")
+            results[name] = {**measure(rows), "cores": before[:count] if count else before}
+            if allowed() != before:
+                raise RuntimeError(f"{name}: the machine moved this script to other cores while measuring")
+            print(name, json.dumps(results[name]), flush=True)
+            if known() != ready or results[name]["interpreted_vector_calls"]:
+                raise RuntimeError(f"{name}: a vector program was compiled or interpreted while measuring")
     results["load_after"] = os.getloadavg()
     results["vector_programs"] = len(ready)
     (out / "results.json").write_text(json.dumps(results, indent=2) + "\n")
