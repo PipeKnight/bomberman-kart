@@ -1,5 +1,24 @@
 # Bomberman Kart — development status
 
+## 2026-12-26 · Release 0.1.2
+
+[Version 0.1.2](https://github.com/PipeKnight/bomberman-kart/releases/tag/v0.1.2) was built from `0854351` ([build](https://github.com/PipeKnight/bomberman-kart/actions/runs/51955810778)) and published
+on 26 December 2026. Before that I tried the finished files on Linux. A program pressed the keys on a virtual screen with an NVIDIA card, and I looked
+at the pictures.
+
+- **AppImage, empty folder, only SteamOS's programs in reach:** set up from a real disc in 9 minutes, then from the language selection through the menus
+  into the first Grand Prix race. The build tools came from a copy on the server, not from the internet.
+- **AppImage over the published 0.1.1:** the setup made a new build in 7 minutes and fetched no tools. The memory card, `keys.ini` with a changed key and
+  a quick save made by 0.1.1 were byte for byte the same after the setup and after playing. The changed key worked, the ranking showed the
+  Time Attack record on the card, and the quick save loaded.
+- **Windows EXE under Wine:** it accepted the disc as `.iso` and as raw `.bin`, refused two other games by name and a file that is no disc, and its
+  setup got as far as compiling the game.
+
+In the first of these runs the game changed over to uploads through ordinary memory by itself, for the first time outside a forced test: four uploads
+in a row had taken 255 ms on the overloaded server. The menus and the race after that looked right. This says nothing about speed.
+
+The macOS packages were built and checked on GitHub's machines without a disc.
+
 ## 2026-12-26 · Linux without build tools
 
 On a Linux system without Clang, CMake, Ninja and the SDL2 development files the setup stopped at once. SteamOS seems to be one: these programs are

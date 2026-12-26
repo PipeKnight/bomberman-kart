@@ -45,8 +45,9 @@ were not all repeated with later ones.
 - [x] Setup from a real disc with the 0.1.1 AppImage, and from power-on into a race (virtual screen, a program pressed the keys)
 - [x] Update from 0.1.0 to 0.1.1 on Linux: memory card, keys and a quick save stay and work
 - [x] Setup from a real disc with the Windows package's scripts, Python and compiler under Wine, `.iso` and raw `.bin`
-- [x] The Windows EXE itself with a real disc under Wine: right disc accepted, others refused, setup begins (0.1.1 and the source of 0.1.2)
-- [x] Setup on Linux with only SteamOS's programs in reach, and from power-on into a race (virtual screen)
+- [x] The Windows EXE itself with a real disc under Wine: right disc accepted, others refused, setup begins (0.1.1 and 0.1.2)
+- [x] Setup on Linux with only SteamOS's programs in reach, and from power-on into a race (the 0.1.2 AppImage, virtual screen)
+- [x] Update from 0.1.1 to 0.1.2 on Linux: memory card, keys and a quick save stay and work
 - [ ] A real SteamOS, a Radeon card
 - [ ] The game set up and started on a real Windows PC and a Mac
 - [ ] RecompLauncher: at least 5 of 6 features on the published card; [five are claimed](LAUNCHER.md) and tested without it
