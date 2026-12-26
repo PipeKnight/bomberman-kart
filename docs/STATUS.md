@@ -1,5 +1,13 @@
 # Bomberman Kart — development status
 
+## 2026-12-26 · Memory card: less copying while the game saves
+
+The writer of the memory card file keeps its working copy between two writes and gives it back after a while without any. The form comes from my
+WRC: Rally Evolved port. Its own test passes: broken-off writes, a writer that hangs, a second try, quitting, the release of the memory.
+
+In the game, with the card that holds my Time Attack record: Options, Memory Card, Save, overwrite. The 0.1.2 runner and the new one drew the same
+98 pictures. The two card files differ only in the time of the save and the check bytes over it. A new start with the new card shows the record.
+
 ## 2026-12-26 · Straight to the game from RecompLauncher
 
 RecompLauncher starts a game without hiding its console. The Windows program is a console program, so an empty terminal window stood beside the game. The
