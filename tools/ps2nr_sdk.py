@@ -8,8 +8,8 @@ import tempfile
 import zipfile
 
 GAME = "bomberman-kart"
-REV = "e5728d994ca47bf59c842d82a982723facb08b56"
-SHA256 = "01bf670a71604b94d0e86f3beee5d53eeae688b944ae88b165891da48e06c1e2"
+REV = "6753caa7e348e86d3a47f1337602522bc476d17e"
+SHA256 = "e0400bbca43d01b73a94b45643d9720db06ede46d84f46f0f89fb9f989f13056"
 ROOT = Path(__file__).resolve().parents[1]
 NAME = f"ps2-native-recomp-{REV}"
 
