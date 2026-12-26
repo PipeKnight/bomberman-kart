@@ -64,7 +64,8 @@ Images, the boot program, generated code, saves and captures stay under `local/`
 
 The runtime is [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp) at a pinned revision plus the
 [patch stack](patches/order.txt) shared with my other PS2 ports. Several patches bring later upstream work by
-ripsnort, exoteric33, Stilgear and AsuraSerph (MIT) to that revision; each file names its source. Achievements use
+ripsnort, exoteric33, Stilgear and AsuraSerph (MIT) to that revision; each file names its source. Ending the parts of the
+setup together with it ([together.py](tools/together.py)) comes from my [WRC 3](https://github.com/PipeKnight/wrc-3) port. Achievements use
 [rcheevos](https://github.com/RetroAchievements/rcheevos). MIT licence. No code comes from other Bomberman Kart
 recompilation projects.
 

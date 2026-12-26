@@ -26,7 +26,7 @@ NAME = "BombermanKart"
 APP_ID = "io.github.PipeKnight.BombermanKart"
 PROFILE = ROOT / "recomplauncher.json"
 PACKAGING = ROOT / "packaging"
-TOOLS = ("backend", "build", "desktop", "disc", "symbols")
+TOOLS = ("backend", "build", "desktop", "disc", "symbols", "together")
 
 
 def text(path):

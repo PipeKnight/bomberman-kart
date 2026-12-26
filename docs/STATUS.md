@@ -1,5 +1,18 @@
 # Bomberman Kart — development status
 
+## 2026-12-26 · The parts of the setup end with it
+
+Up to 0.1.1 the unseen game of the preparation went on when another program ended the setup by force. [together.py](../tools/together.py) from my
+[WRC 3](https://github.com/PipeKnight/wrc-3) port (`be301a4`, MIT, unchanged) ties the parts to the setup: a small watcher on Linux and macOS, a job
+object on Windows. Tried with finished Linux packages and a real disc. I ended the setup by force and looked at what still ran:
+
+- **While the game prepares itself:** with 0.1.1 the game was still running after 5 seconds, with the new package nothing was.
+- **While compiling:** Ninja gives each compiler a process group of its own, which the watcher does not reach. In both versions compilers were still
+  running after 5 seconds. In a second run of the new package they finished their three files, started no others and were gone after 14 seconds. The
+  slowest single file took 57 seconds in an earlier setup.
+
+A full setup in the same folder worked afterwards, and so did a start without a screen. Windows and macOS were not tried with a disc.
+
 ## 2026-12-26 · Release 0.1.1
 
 [Version 0.1.1](https://github.com/PipeKnight/bomberman-kart/releases/tag/v0.1.1) was built from `80600a7` ([build](https://github.com/PipeKnight/bomberman-kart/actions/runs/51892858440)) and published
