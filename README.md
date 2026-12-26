@@ -3,7 +3,7 @@
 An independent port of Bomberman Kart (ボンバーマンカート, Hudson Soft, 2001) for PlayStation 2. It compiles the game on
 your computer from your own disc and runs it in a window. It works with the European disc `SLES-51302` only.
 
-The current version is [0.1.1](https://github.com/PipeKnight/bomberman-kart/releases/tag/v0.1.1) of 26 December 2026; all versions are on the [Releases](https://github.com/PipeKnight/bomberman-kart/releases) page.
+All versions are on the [Releases](https://github.com/PipeKnight/bomberman-kart/releases) page, the newest at the top.
 **Nobody has played the port by hand yet**; the table below says what was tested and how.
 
 No game data is included. You need an image of your own disc: `.iso`, or `.bin` with raw CD sectors.
@@ -15,7 +15,7 @@ Everything was tested with programs that press the buttons, on Linux and without
 | | |
 | --- | --- |
 | Seen working | The eight courses open at first, raced with four players, a Grand Prix cup with podium, a race in widescreen, Time Attack with a saved record, Battle Race with two and four players, the classic Bomberman mode with two and four players |
-| Setup | From the Linux AppImage of 0.1.1 with a real disc image, and as an update over 0.1.0 with memory card, keys and a quick save kept. With 0.1.0 also a start with each setting for RecompLauncher. The scripts, Python and compiler of the Windows package of 0.1.0 with the same disc under Wine, up to the language selection |
+| Setup | From the Linux AppImage of 0.1.1 with a real disc image, and as an update over 0.1.0 with memory card, keys and a quick save kept. With 0.1.0 also a start with each setting for RecompLauncher. The scripts, Python and compiler of the Windows package of 0.1.0 with the same disc under Wine, up to the language selection. The EXE of 0.1.1 itself under Wine, up to compiling the game. On Linux without build tools with a package made shortly before 0.1.2, up to a race |
 | Speed | With four players on a split screen and a fast graphics card, four slow processor cores (Core i5-13500, 3.5 GHz) kept full speed up to 4x. Two were enough at 1x, with single late frames from 2x on. Slow graphics cards have not been measured |
 | Not tested by hand | Screen, sound and films, real controllers |
 | Not tested with a disc | A real Windows PC and a Mac. There the packages were only built, and tested with a made-up program |
@@ -31,11 +31,13 @@ the RecompLauncher profile covers.
 | System | File | Needed first |
 | --- | --- | --- |
 | Windows x64 | `BombermanKart-Windows-x64.exe`, or `BombermanKart-Easy-Setup-Windows-x64.zip` for RecompLauncher | nothing; the first start downloads the build tools |
-| Linux x64 | `BombermanKart-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+, Clang, CMake, Ninja, curl, SDL2 development files |
-| macOS 15 or later, Apple Silicon | `BombermanKart-macOS-arm64.dmg`, or the `.zip` for RecompLauncher | the same, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
+| Linux x64 | `BombermanKart-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+ and curl; the first start downloads the build tools if the system lacks them |
+| macOS 15 or later, Apple Silicon | `BombermanKart-macOS-arm64.dmg`, or the `.zip` for RecompLauncher | Python 3.10+, Clang, CMake, Ninja, SDL2, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
 
-Start it and choose your disc image. The first start builds the game, which took 6 to 14 minutes in my tests and needs about 750 MB, on Windows about 2 GB. Later
-starts go straight to the game. Memory card, keys, quick saves and logs are kept in the data folder:
+Start it and choose your disc image. The first start builds the game, which took 6 to 14 minutes in most of my tests, 26 on a busy server, and needs about 750 MB, on Windows about 2 GB.
+A Linux system without Clang, CMake, Ninja and the SDL2 development files, such as SteamOS, downloads 320 MB of build tools into the
+data folder. They take 1.5 GB there and change nothing in the system. Later starts go straight to the game. If something fails, the newest
+file in the folder `logs` says why. Memory card, keys, quick saves and logs are kept in the data folder:
 `%LOCALAPPDATA%\BombermanKartRecomp`, `~/.local/share/BombermanKartRecomp` or
 `~/Library/Application Support/BombermanKartRecomp`.
 
@@ -68,6 +70,11 @@ ripsnort, exoteric33, Stilgear and AsuraSerph (MIT) to that revision; each file 
 setup together with it ([together.py](tools/together.py)) comes from my [WRC 3](https://github.com/PipeKnight/wrc-3) port. Achievements use
 [rcheevos](https://github.com/RetroAchievements/rcheevos). MIT licence. No code comes from other Bomberman Kart
 recompilation projects.
+
+The build tools for Linux systems without any come from [conda-forge](https://conda-forge.org) and are installed with
+[micromamba](https://github.com/mamba-org/mamba). They are downloaded to the player's computer and are not part of this project's files; each
+package keeps its own licence. The [list of packages and the way to install them](tools/linux_tools.py) come from my
+[WRC: Rally Evolved](https://github.com/PipeKnight/wrc-rally-evolved) and [Initial D](https://github.com/PipeKnight/initial-d-special-stage) ports.
 
 The icon is the game's official cover art. It belongs to its owners, Hudson Soft and Konami, and is
 [not covered by the MIT licence](packaging/ICON.md).

@@ -26,7 +26,8 @@ NAME = "BombermanKart"
 APP_ID = "io.github.PipeKnight.BombermanKart"
 PROFILE = ROOT / "recomplauncher.json"
 PACKAGING = ROOT / "packaging"
-TOOLS = ("backend", "build", "desktop", "disc", "symbols", "together")
+TOOLS = ("backend", "build", "desktop", "disc", "linux_tools", "symbols", "together")
+LISTS = ("tools/linux-sdk.explicit",)
 
 
 def text(path):
@@ -91,7 +92,7 @@ def support(dest, work):
                 archive.writestr(zipfile.ZipInfo(file.relative_to(source).as_posix()), text(file), compress_type=zipfile.ZIP_STORED)
         if os.name == "nt":
             (dest / "portable.ps1").write_text(portable_installer(source), encoding="utf-8-sig")
-    for name in ("LICENSE", "patches/LICENSE", *(f"tools/{t}.py" for t in TOOLS), *(f"tests/{r}-pal.route" for r in ROUTES)):
+    for name in ("LICENSE", "patches/LICENSE", *LISTS, *(f"tools/{t}.py" for t in TOOLS), *(f"tests/{r}-pal.route" for r in ROUTES)):
         (dest / name).parent.mkdir(exist_ok=True)
         (dest / name).write_bytes(text(ROOT / name))
     (dest / "VERSION").write_text(VERSION + "\n", newline="\n")

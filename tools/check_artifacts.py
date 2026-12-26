@@ -19,13 +19,13 @@ import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the portable Python does not add it
 import icons
 from launcher_zip import open_zip
-from package import NAME, NEXT, PACKAGING, PROFILE, ROOT, ROUTES, TOOLS, VERSION, text, wanted
+from package import LISTS, NAME, NEXT, PACKAGING, PROFILE, ROOT, ROUTES, TOOLS, VERSION, text, wanted
 from desktop import digest
 
 EXPECTED = {"Windows-X64": (f"{NAME}-Windows-x64.exe", f"{NAME}-Easy-Setup-Windows-x64.zip"),
             "Linux-X64": (f"{NAME}-Linux-x64.AppImage", f"{NAME}-Linux-x64.tar.gz"),
             "macOS-ARM64": (f"{NAME}-macOS-arm64.dmg", f"{NAME}-macOS-arm64.zip")}
-COMMON = {"LICENSE", "patches/LICENSE", "VERSION", "runtime.zip", *(f"tools/{t}.py" for t in TOOLS), *(f"tests/{r}-pal.route" for r in ROUTES)}
+COMMON = {"LICENSE", "patches/LICENSE", "VERSION", "runtime.zip", *LISTS, *(f"tools/{t}.py" for t in TOOLS), *(f"tests/{r}-pal.route" for r in ROUTES)}
 
 
 def need(condition, message):

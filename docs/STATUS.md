@@ -1,5 +1,26 @@
 # Bomberman Kart — development status
 
+## 2026-12-26 · Linux without build tools
+
+On a Linux system without Clang, CMake, Ninja and the SDL2 development files the setup stopped at once. SteamOS seems to be one: these programs are
+not in its published package list. The setup now downloads a fixed list of build tools, compares each file's checksum and keeps them in the data
+folder. The way comes from my WRC: Rally Evolved and [Initial D](https://github.com/PipeKnight/initial-d-special-stage) (`c631619`) ports. Tried on
+a Linux server with a finished package and a real disc:
+
+- **Only SteamOS's programs in reach:** the whole setup ran, with the 81 vector programs, no header of the server and the system's own SDL2. The
+  tools take 1.5 GB, the build 277 MB. Such a setup took 6 minutes, and 26 on a busy server.
+- **A data folder named `kart [2], SD: a`:** the same setup worked. Its tools lie in `~/.local/share/game-build-tools`, because CMake and `PATH` do not
+  take such names.
+- **A system with its own tools:** nothing was downloaded. Both builds drew the same 21 pictures over 2,600 frames.
+- **In a window**, on a virtual screen with an NVIDIA card, a package with an earlier form of the tool file went from power-on into a Grand Prix
+  race. I looked at the pictures, and they were right.
+
+The archives came from a copy on the server. The real download was tried by itself for the Initial D port. Not tested: a real SteamOS, its Gaming
+Mode, a Radeon card, a read-only system. A data folder with `(`, `)` or an apostrophe in its path still stops the build, as my other ports with the same
+engine showed.
+
+The setup also compiles fewer files at a time when little memory is free, and writes a log for every run.
+
 ## 2026-12-26 · The Windows EXE itself with a real disc, under Wine
 
 The released EXE of my Battle Gear 3 port refused every right disc, and no test had shown it, because the packages were only checked with
