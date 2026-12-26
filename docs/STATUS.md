@@ -1,5 +1,20 @@
 # Bomberman Kart — development status
 
+## 2026-12-26 · Controllers that get lost and come back
+
+A controller that is pulled out, or whose battery is empty, now comes back to its own player, in any order. The players can change controllers in the
+quick menu. Both come from my Rumble Racing port, in the form for the four ports of a multitap.
+
+Tried in a race with four players and four virtual controllers:
+
+- **2 and 3 pulled out and back in the other order:** each one drove its own player again. The same with two pads that have no known button layout.
+- **Controller 1 pulled out:** the game sees an empty port for 30 frames. It does not pause by itself. The race goes on, the keyboard has player 1, and the
+  controller drives that player again after it comes back.
+- **F1, Change keys, Gamepad buttons, Controllers:** one press gave the controllers of players 1 to 4 to the players 2, 3, 4 and 1. A
+  controller pulled out after that came back to its new player. The picture says whose controller is gone or back.
+
+The virtual controllers all have one name and one model. Two real ones of the same model without a serial number are not told apart on Linux. No real controller was tried.
+
 ## 2026-12-26 · Controllers without a known button layout
 
 SDL knows the buttons of many controllers, but not of all: an 8BitDo pad in its D-input mode was ignored on Windows. Such a pad now gets the

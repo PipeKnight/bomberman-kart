@@ -45,6 +45,8 @@ file in the folder `logs` says why. Memory card, keys, quick saves and logs are 
 - **Three or four players** need the multitap switched on, in that menu (from the next start) or with `--multitap on`.
 - A controller that is not known by its model joins when you press a button on it. If its buttons are in the wrong places, F1, Change keys, Gamepad buttons
   swaps them. If a pad has an X-input mode, that one is always known.
+- A controller that comes back after an empty battery or a loose cable belongs to the same player as before. F1, Change keys, Gamepad buttons,
+  Controllers lets the players change them.
 - `--controls racing-triggers` puts accelerator and brake on the triggers and leaves the buttons free.
 - `--help` lists every option.
 

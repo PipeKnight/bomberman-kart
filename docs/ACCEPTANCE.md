@@ -36,6 +36,7 @@ were not all repeated with later ones.
 - [x] Multitap chosen in the F1 menu, in `keys.ini` or with an option (virtual controllers)
 - [ ] Multitap with real controllers
 - [x] Four pads without a known button layout, each driving its own kart (virtual controllers, software)
+- [x] Controllers pulled out in a race come back to their own players; the players change controllers in the F1 menu (four virtual controllers, software)
 - [x] Player setup from package files on Linux: raw image, build, vector programs, two starts (no screen)
 - [ ] Sound, music and movies checked by ear and against a console
 - [ ] Finished race on Windows in a window, driven by hand
