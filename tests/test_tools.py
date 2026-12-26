@@ -100,6 +100,16 @@ class Player(unittest.TestCase):
             self.assertIn(flag, options)
             self.assertIn(flag, windows)
 
+    def test_launcher_goes_straight_to_the_game(self):
+        start = json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))["start"]
+        self.assertEqual(start["opens"], "game")
+        # True only while such a start asks nothing and, on Windows, leaves no console window beside the game.
+        self.assertIn("--direct", start["args"])
+        windows = (ROOT / "packaging/Launcher.cs").read_text(encoding="utf-8")
+        self.assertIn('bool quiet = args.Contains("--direct")', windows)
+        self.assertIn("if (quiet) FreeConsole();", windows)
+        self.assertIn("Run(python, args, quiet)", windows)
+
     def test_icons_are_whole_and_alike(self):
         import icons
         png, ico, icns = ((ROOT / f"packaging/icon.{kind}").read_bytes() for kind in ("png", "ico", "icns"))

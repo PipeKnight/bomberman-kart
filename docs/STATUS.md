@@ -1,5 +1,20 @@
 # Bomberman Kart — development status
 
+## 2026-12-26 · Straight to the game from RecompLauncher
+
+RecompLauncher starts a game without hiding its console. The Windows program is a console program, so an empty terminal window stood beside the game. The
+correction comes from my Wangan Midnight port: started with `--direct` and with a console that nobody else uses, the program lets go of the
+console and passes on what the game says. The setup, a double-click and a start from a terminal keep theirs.
+
+Tried under Wine with a small windowed starter in place of RecompLauncher and a stand-in for Python and the game, looking for windows several
+times a second:
+
+- **0.1.2:** the console stood there before the game and beside it, to the end.
+- **New:** it was there in two looks at the start and never beside the game. Output and exit code still arrive.
+
+On Linux the profile's start line shows the game's window and no other (finished 0.1.2 AppImage). So the profile now says `"opens": "game"`. Not
+tried: RecompLauncher itself, a real Windows PC.
+
 ## 2026-12-26 · Release 0.1.2
 
 [Version 0.1.2](https://github.com/PipeKnight/bomberman-kart/releases/tag/v0.1.2) was built from `0854351` ([build](https://github.com/PipeKnight/bomberman-kart/actions/runs/51955810778)) and published

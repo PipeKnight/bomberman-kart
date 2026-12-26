@@ -2,7 +2,7 @@ This version is in development. These notes grow with it.
 
 ### Changes since 0.1.2
 
-- Nothing yet.
+- **RecompLauncher on Windows:** no empty console window stands beside the game any more. It can still flash up for a moment.
 
 ### Known limits
 

@@ -50,4 +50,4 @@ were not all repeated with later ones.
 - [x] Update from 0.1.1 to 0.1.2 on Linux: memory card, keys and a quick save stay and work
 - [ ] A real SteamOS, a Radeon card
 - [ ] The game set up and started on a real Windows PC and a Mac
-- [ ] RecompLauncher: at least 5 of 6 features on the published card; [five are claimed](LAUNCHER.md) and tested without it
+- [ ] RecompLauncher: 4 of 4 features on the published card (the hub's scale of 26 December 2026; up to 0.1.2 it is 3 of 4). [What is claimed](LAUNCHER.md) is tested without the launcher

@@ -16,7 +16,8 @@
   },
   "start": {
     "program": ["BombermanKart-Windows-x64.exe", "BombermanKart-Linux-x64.AppImage", "AppRun", "BombermanKart.app"],
-    "args": ["--direct", "--disc", "{input:game}", "--data-dir", "{data}", "--setup-dir", "{data}/cache/setup"]
+    "args": ["--direct", "--disc", "{input:game}", "--data-dir", "{data}", "--setup-dir", "{data}/cache/setup"],
+    "opens": "game"
   },
   "settings": [
     {
