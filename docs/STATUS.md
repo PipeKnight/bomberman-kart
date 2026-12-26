@@ -1,5 +1,14 @@
 # Bomberman Kart — development status
 
+## 2026-12-27 · Set up in any folder
+
+A bracket, an ampersand or an apostrophe in the path stopped the build, because CMake passed the paths of its own small build steps to the shell
+without protecting them. [any-folder.patch](../patches/any-folder.patch) from my Initial D port (`09b598f`) lets CMake quote them.
+
+Tried on Linux with the programs a SteamOS has and the real disc, everything in a folder named `Kart (SD) & it's, [2]`: the 0.1.2 package stopped
+after 45 seconds with "Syntax error". The package of the new version set the game up in 8 minutes on a busy server, and 1100 frames ran after
+that without a screen (software renderer). Windows and macOS were not tried with such a folder.
+
 ## 2026-12-26 · Controllers that get lost and come back
 
 A controller that is pulled out, or whose battery is empty, now comes back to its own player, in any order. The players can change controllers in the

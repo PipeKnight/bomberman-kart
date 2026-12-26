@@ -106,6 +106,7 @@ sound-driver.patch
 silent-clock.patch
 fullscreen-guard.patch
 host-uploads.patch
+any-folder.patch
 pad-layout.patch
 pad-layout-multitap.patch
 pad-ports-multitap.patch
