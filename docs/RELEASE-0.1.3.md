@@ -3,6 +3,7 @@ This version is in development. These notes grow with it.
 ### Changes since 0.1.2
 
 - **RecompLauncher on Windows:** no empty console window stands beside the game any more. It can still flash up for a moment.
+- **Controllers that were ignored:** a pad that the port does not know, such as an 8BitDo pad in D-input mode, joins when you press a button on it, also as player 3 or 4. If its buttons are in the wrong places, F1, Change keys, Gamepad buttons swaps them.
 
 ### Known limits
 

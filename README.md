@@ -43,6 +43,8 @@ file in the folder `logs` says why. Memory card, keys, quick saves and logs are 
 
 - **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, multitap, quit.
 - **Three or four players** need the multitap switched on, in that menu (from the next start) or with `--multitap on`.
+- A controller that is not known by its model joins when you press a button on it. If its buttons are in the wrong places, F1, Change keys, Gamepad buttons
+  swaps them. If a pad has an X-input mode, that one is always known.
 - `--controls racing-triggers` puts accelerator and brake on the triggers and leaves the buttons free.
 - `--help` lists every option.
 

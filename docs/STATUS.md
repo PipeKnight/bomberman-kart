@@ -1,5 +1,19 @@
 # Bomberman Kart — development status
 
+## 2026-12-26 · Controllers without a known button layout
+
+SDL knows the buttons of many controllers, but not of all: an 8BitDo pad in its D-input mode was ignored on Windows. Such a pad now gets the
+usual layout for its number of buttons and axes, and joins when somebody presses a button on it. The correction comes from my Initial D port. It
+looked at two ports only. `pad-layout-multitap.patch` adds the ports 3 and 4: the picture asks for a button as long as a port is free and says which
+player the pad became, and the button that joins does not reach the game.
+
+- `ps2padtest`: 180 checks in the classic layout, 182 with the racing triggers, 22 with a wheel, none failed. Controllers with a known layout did the same as before.
+- Four such pads, all of one model, in a race with four players through the multitap: they became players 1 to 4 in the order of their first buttons,
+  and each one drove its own kart.
+- Without the multitap the first two played, and the log said that every port has a controller.
+
+These were virtual controllers. No real one was tried.
+
 ## 2026-12-26 · Memory card: less copying while the game saves
 
 The writer of the memory card file keeps its working copy between two writes and gives it back after a while without any. The form comes from my
