@@ -39,8 +39,8 @@ git status --short
 python -B tools\package.py
 ```
 
-It takes a minute or two and ends with two SHA-256 sums. On the way it starts the new EXE three times: for its
-version, its options, and to see a wrong disc image refused. The files are in `local\packages`:
+It takes a minute or two and ends with two SHA-256 sums. On the way it starts the new EXE a few times: for its
+version and its options, and with made-up disc images, which it has to accept or refuse. The files are in `local\packages`:
 
 - `BombermanKart-Windows-x64.exe`
 - `BombermanKart-Easy-Setup-Windows-x64.zip`, the same EXE with `recomplauncher.json`

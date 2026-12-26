@@ -1,5 +1,18 @@
 # Bomberman Kart — development status
 
+## 2026-12-26 · The Windows EXE itself with a real disc, under Wine
+
+The released EXE of my Battle Gear 3 port refused every right disc, and no test had shown it, because the packages were only checked with
+made-up images. So I ran the EXE of this game with the real disc, on Linux under Wine 9.0 with Wine Mono 8.1.0.
+
+- **The published 0.1.1** accepts the disc as `.iso` and as raw `.bin`, refuses two other games and a file that is no disc, and its setup got as
+  far as compiling the game. It looked for the start file only in the first 1,024 sectors, which is enough for this disc.
+- **The source of 0.1.2** has the corrected check of Battle Gear 3 (`df2c7df`): it finds the file through the disc's directory and names a wrong
+  disc in the message. Its EXE, compiled under Wine, gave the same results.
+
+Every Windows package now has to pass a test with made-up discs whose start file lies far back. Not covered: the download of the build tools by
+PowerShell, the file dialog, and a real Windows PC.
+
 ## 2026-12-26 · The parts of the setup end with it
 
 Up to 0.1.1 the unseen game of the preparation went on when another program ended the setup by force. [together.py](../tools/together.py) from my
