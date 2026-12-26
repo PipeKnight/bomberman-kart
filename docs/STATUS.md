@@ -1,5 +1,15 @@
 # Bomberman Kart — development status
 
+## 2026-12-26 · AppImage of 0.1.1: fresh setup and update over 0.1.0
+
+Tested with an AppImage I built from the 0.1.1 source before the release build, on a virtual screen with an NVIDIA card. A program pressed the
+keys, and I looked at the pictures.
+
+- **Empty folder:** set up from a real disc in about 6 minutes, then from the language selection through the menus into the first Grand Prix race.
+- **Over the published 0.1.0:** the new version made its own build. The memory card and `keys.ini` with a changed key were byte for byte the same
+  after the setup and after playing. The changed key worked. A quick save made by 0.1.0 loaded and was unchanged afterwards; in this run I put it
+  in after the setup. The options page had the same picture in both versions.
+
 ## 2026-12-26 · Slow uploads: the textures change over too
 
 [host-uploads.patch](../patches/host-uploads.patch) is now the extended form from my Battle Gear 3 port. After a changeover the form before still copied
@@ -32,7 +42,7 @@ when the driver is updated or its cache is emptied.
 
 ## 2026-12-25 · Sound driver, silent clock, full screen and slow uploads
 
-Four fixes from my other PS2 ports are in the source for 0.1.1, which is not released:
+Four fixes from my other PS2 ports came into 0.1.1:
 
 - [sound-driver.patch](../patches/sound-driver.patch) (Battle Gear 3): without a usable sound driver the game starts without sound.
 - [silent-clock.patch](../patches/silent-clock.patch) (Battle Gear 3): without a sound device, light scenes ran 3 to 6% too fast.
