@@ -3,7 +3,7 @@
 An independent port of Bomberman Kart (ボンバーマンカート, Hudson Soft, 2001) for PlayStation 2. It compiles the game on
 your computer from your own disc and runs it in a window. It works with the European disc `SLES-51302` only.
 
-Files are on the [Releases](https://github.com/PipeKnight/bomberman-kart/releases) page from v0.1.0 on.
+The current version is [0.1.1](https://github.com/PipeKnight/bomberman-kart/releases/tag/v0.1.1) of 26 December 2026; all versions are on the [Releases](https://github.com/PipeKnight/bomberman-kart/releases) page.
 **Nobody has played the port by hand yet**; the table below says what was tested and how.
 
 No game data is included. You need an image of your own disc: `.iso`, or `.bin` with raw CD sectors.
@@ -15,7 +15,7 @@ Everything was tested with programs that press the buttons, on Linux and without
 | | |
 | --- | --- |
 | Seen working | The eight courses open at first, raced with four players, a Grand Prix cup with podium, a race in widescreen, Time Attack with a saved record, Battle Race with two and four players, the classic Bomberman mode with two and four players |
-| Setup | From the Linux AppImage with a real disc image, and a start with each setting for RecompLauncher. The Windows package's scripts, Python and compiler with the same disc under Wine, up to the language selection |
+| Setup | From the Linux AppImage of 0.1.1 with a real disc image, and as an update over 0.1.0 with memory card, keys and a quick save kept. With 0.1.0 also a start with each setting for RecompLauncher. The scripts, Python and compiler of the Windows package of 0.1.0 with the same disc under Wine, up to the language selection |
 | Speed | With four players on a split screen and a fast graphics card, four slow processor cores (Core i5-13500, 3.5 GHz) kept full speed up to 4x. Two were enough at 1x, with single late frames from 2x on. Slow graphics cards have not been measured |
 | Not tested by hand | Screen, sound and films, real controllers |
 | Not tested with a disc | A real Windows PC and a Mac. There the packages were only built, and tested with a made-up program |

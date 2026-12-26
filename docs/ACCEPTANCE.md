@@ -1,6 +1,7 @@
 # Acceptance
 
-Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence.
+Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence. The current version is 0.1.1. Items ticked with an earlier
+version were not all repeated with it.
 
 ## First milestone
 
@@ -41,6 +42,8 @@ Everything is open until a dated entry in [STATUS](STATUS.md) names its evidence
 - [x] The cover art as icon in all finished packages
 - [x] Icon (the earlier drawing), version and launcher profile in all finished packages ([trial build of 0.1.0](https://github.com/PipeKnight/bomberman-kart/actions/runs/51643625973), `8957f79`)
 - [x] Setup from a real disc with the 0.1.0 AppImage, and a start with every launcher setting (no screen)
+- [x] Setup from a real disc with the 0.1.1 AppImage, and from power-on into a race (virtual screen, a program pressed the keys)
+- [x] Update from 0.1.0 to 0.1.1 on Linux: memory card, keys and a quick save stay and work
 - [x] Setup from a real disc with the Windows package's scripts, Python and compiler under Wine, `.iso` and raw `.bin`
 - [ ] The game set up and started on a real Windows PC and a Mac; the EXE's own code with a disc
 - [ ] RecompLauncher: at least 5 of 6 features on the published card; [five are claimed](LAUNCHER.md) and tested without it

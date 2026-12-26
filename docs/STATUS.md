@@ -1,14 +1,17 @@
 # Bomberman Kart — development status
 
-## 2026-12-26 · AppImage of 0.1.1: fresh setup and update over 0.1.0
+## 2026-12-26 · Release 0.1.1
 
-Tested with an AppImage I built from the 0.1.1 source before the release build, on a virtual screen with an NVIDIA card. A program pressed the
-keys, and I looked at the pictures.
+[Version 0.1.1](https://github.com/PipeKnight/bomberman-kart/releases/tag/v0.1.1) was built from `80600a7` ([build](https://github.com/PipeKnight/bomberman-kart/actions/runs/51892858440)) and published
+on 26 December 2026. Before that I tried the finished AppImage on Linux, on a virtual screen with an NVIDIA card. A program pressed the keys, and
+I looked at the pictures.
 
-- **Empty folder:** set up from a real disc in about 6 minutes, then from the language selection through the menus into the first Grand Prix race.
-- **Over the published 0.1.0:** the new version made its own build. The memory card and `keys.ini` with a changed key were byte for byte the same
-  after the setup and after playing. The changed key worked. A quick save made by 0.1.0 loaded and was unchanged afterwards; in this run I put it
-  in after the setup. The options page had the same picture in both versions.
+- **Empty folder:** set up from a real disc, in 11 minutes on a busy server, then from the language selection through the menus into the first Grand Prix race.
+- **Over the published 0.1.0:** the new version made its own build. The memory card, `keys.ini` with a changed key and a quick save made by 0.1.0
+  were byte for byte the same after the setup and after playing. The changed key worked, the ranking showed the Time Attack record on the card,
+  and the quick save loaded.
+
+The Windows and macOS packages were built and checked on GitHub's machines without a disc.
 
 ## 2026-12-26 · Slow uploads: the textures change over too
 
