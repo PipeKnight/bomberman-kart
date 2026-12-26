@@ -1,5 +1,20 @@
 # Bomberman Kart — development status
 
+## 2026-12-26 · Slow uploads: the textures change over too
+
+[host-uploads.patch](../patches/host-uploads.patch) is now the extended form from my Battle Gear 3 port. After a changeover the form before still copied
+the textures of the game's image uploads the slow way, which held races of Battle Gear 3 at 8 to 12 pictures a second. Now they go through ordinary
+memory as well, and the drawing thread notices slow uploads by itself.
+
+Tested with 700 frames of a Grand Prix race on an NVIDIA card under Linux. Each comparison covers 29 pictures and the final state, and all are the same:
+
+- the new build against the one before, at 1x and at 2x
+- at 1x, a normal run against one with the texture uploads slowed on purpose from the first on; it changed over after four of them
+- at 2x, a normal run against one with all uploads through ordinary memory from the start
+
+The race has few texture uploads, 12 at 2x. The runtime's own test and the check of the finished Linux package pass. The fault itself has still not happened in
+this game, so I cannot say how fast a race runs here after a real changeover.
+
 ## 2026-12-25 · The setup prepares the graphics card
 
 At the first start the window stayed black while the graphics driver compiled the game's shaders. The setup now does this at its end, as in my Kaido Racer
