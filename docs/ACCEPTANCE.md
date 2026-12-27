@@ -40,6 +40,8 @@ were not all repeated with later ones.
 - [x] Controllers pulled out in a race come back to their own players; the players change controllers in the F1 menu (four virtual controllers, software)
 - [x] Player setup from package files on Linux: raw image, build, vector programs, two starts (no screen)
 - [x] Setup and start in a folder with brackets, an ampersand and an apostrophe in its name (Linux, software, no screen)
+- [x] Start without a usable graphics card: the software renderer draws and a note says why (Linux)
+- [ ] The same on Windows
 - [ ] Sound, music and movies checked by ear and against a console
 - [ ] Finished race on Windows in a window, driven by hand
 - [x] Windows, Linux and macOS packages built from one commit and checked without a disc (`6c2e44b`)

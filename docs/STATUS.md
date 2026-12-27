@@ -1,5 +1,29 @@
 # Bomberman Kart — development status
 
+## 2026-12-27 · A computer without a usable graphics card
+
+On Windows computers whose graphics chip has neither Direct3D 12 nor Vulkan, only Microsoft's Basic Render Driver is left, a graphics card that a
+program only plays. A player of my Enthusia port with an Intel HD Graphics of 2013 saw the game crash at the start with it. This port chose
+its card in the same way. [no-software-card.patch](../patches/no-software-card.patch) from there (`1cda224`, with `e49ca32`) passes over such a card.
+The runner's own software renderer draws, and a note over the picture names the cause for 12 seconds. The setup says it too. The crash itself was
+not reproduced, there or here.
+
+Tried on Linux, in a window, from the start of a race:
+
+- **No driver, a software driver (lavapipe), the same asked for by name, and with a controller plugged in at the same time:** each start ran to its
+  end with the note, and drew the same picture as the software renderer chosen by hand.
+- **`PS2_GPU_SOFTWARE_ADAPTER=1`:** the runner takes the software driver as before.
+- **A real card (NVIDIA):** used as before, nine pictures the same as without the patch, no note.
+- `tools/check_package.py` now also starts the runner without choosing an API, as a player does. Passed on Linux without a driver. For Windows and macOS
+  the next build of the packages has to show it.
+
+The setup prepares the graphics card in a window without a screen. SDL has no Metal there, so on a Mac this step could not work. It now does without
+such a window. Not seen on a Mac yet.
+
+**It is too slow to play like that.** The software renderer needs about 720 million processor cycles for a picture in a race with twelve karts, and 410 million
+with four players (E-cores of an i5-13500, 300 pictures each). Two cores at 1.7 GHz have 3,400 million a second: at best 5 pictures a second instead
+of 50. This is counted, not measured on such a computer.
+
 ## 2026-12-27 · Button layouts from the community's list
 
 A controller that SDL does not know is now looked up in [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) (`70f82c2`, zlib

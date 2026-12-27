@@ -8,6 +8,7 @@ This version is in development. These notes grow with it.
 - **The players can change controllers:** F1, Change keys, Gamepad buttons, last line "Controllers".
 - **Folder names on Linux:** the setup also works in a folder with `(`, `)`, `&` or an apostrophe in its path.
 - **More controllers with the right buttons:** the community's list SDL_GameControllerDB comes with the game. A pad on it joins at once, also several of the same model.
+- **Windows, start without a usable graphics card:** a computer with neither Direct3D 12 nor Vulkan, such as one with Intel graphics of 2013, could crash at the start. The game now says over the picture what is missing. The processor draws then, which is too slow to play.
 
 ### Known limits
 
