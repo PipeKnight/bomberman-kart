@@ -43,7 +43,7 @@ file in the folder `logs` says why. Memory card, keys, quick saves and logs are 
 
 - **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, multitap, quit.
 - **Three or four players** need the multitap switched on, in that menu (from the next start) or with `--multitap on`.
-- A controller that is not known by its model joins when you press a button on it. If its buttons are in the wrong places, F1, Change keys, Gamepad buttons
+- Controllers are known by their model, many of them through the community's list. One that is not known joins when you press a button on it. If its buttons are in the wrong places, F1, Change keys, Gamepad buttons
   swaps them. If a pad has an X-input mode, that one is always known.
 - A controller that comes back after an empty battery or a loose cable belongs to the same player as before. F1, Change keys, Gamepad buttons,
   Controllers lets the players change them.
@@ -79,6 +79,10 @@ The build tools for Linux systems without any come from [conda-forge](https://co
 [micromamba](https://github.com/mamba-org/mamba). They are downloaded to the player's computer and are not part of this project's files; each
 package keeps its own licence. The [list of packages and the way to install them](tools/linux_tools.py) come from my
 [WRC: Rally Evolved](https://github.com/PipeKnight/wrc-rally-evolved) and [Initial D](https://github.com/PipeKnight/initial-d-special-stage) ports.
+
+The button layouts of controllers that SDL does not know come from
+[SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) at commit `70f82c2`, unchanged, under the
+[zlib licence](third_party/gamecontrollerdb/LICENSE).
 
 The icon is the game's official cover art. It belongs to its owners, Hudson Soft and Konami, and is
 [not covered by the MIT licence](packaging/ICON.md).

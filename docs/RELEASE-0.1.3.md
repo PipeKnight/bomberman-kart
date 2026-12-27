@@ -7,6 +7,7 @@ This version is in development. These notes grow with it.
 - **A controller that comes back** after an empty battery or a loose cable belongs to the same player as before. A message says whose controller is gone or back.
 - **The players can change controllers:** F1, Change keys, Gamepad buttons, last line "Controllers".
 - **Folder names on Linux:** the setup also works in a folder with `(`, `)`, `&` or an apostrophe in its path.
+- **More controllers with the right buttons:** the community's list SDL_GameControllerDB comes with the game. A pad on it joins at once, also several of the same model.
 
 ### Known limits
 

@@ -27,7 +27,7 @@ APP_ID = "io.github.PipeKnight.BombermanKart"
 PROFILE = ROOT / "recomplauncher.json"
 PACKAGING = ROOT / "packaging"
 TOOLS = ("backend", "build", "desktop", "disc", "linux_tools", "symbols", "together")
-LISTS = ("tools/linux-sdk.explicit",)
+LISTS = ("tools/linux-sdk.explicit", *(f"third_party/gamecontrollerdb/{name}" for name in ("gamecontrollerdb.txt", "LICENSE", "COMMIT")))
 
 
 def text(path):
@@ -93,7 +93,7 @@ def support(dest, work):
         if os.name == "nt":
             (dest / "portable.ps1").write_text(portable_installer(source), encoding="utf-8-sig")
     for name in ("LICENSE", "patches/LICENSE", *LISTS, *(f"tools/{t}.py" for t in TOOLS), *(f"tests/{r}-pal.route" for r in ROUTES)):
-        (dest / name).parent.mkdir(exist_ok=True)
+        (dest / name).parent.mkdir(parents=True, exist_ok=True)
         (dest / name).write_bytes(text(ROOT / name))
     (dest / "VERSION").write_text(VERSION + "\n", newline="\n")
 

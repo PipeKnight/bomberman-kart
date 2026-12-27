@@ -1,5 +1,22 @@
 # Bomberman Kart — development status
 
+## 2026-12-27 · Button layouts from the community's list
+
+A controller that SDL does not know is now looked up in [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) (`70f82c2`, zlib
+licence), which comes with the port unchanged. With an entry it joins at once with the right buttons; without one it gets the usual layout as
+before. The way comes from my Initial D port (`0d75bd1`).
+
+With several pads of one model that only the list knows, connected together, only the first one joined. Four virtual pads in a race showed it.
+[pad-list.patch](../patches/pad-list.patch) has the correction, and its test now plugs in two such pads at once.
+
+- `ps2padtest` with the list: 154 checks, all 8BitDo entries for Windows among them, none failed. Without the correction one fails. The other
+  layouts as before: 180, 182 and 22 checks.
+- Four pads in a race whose layout only a made-up list gives: players 1 to 4, each with its own accelerator.
+- Without the file or with a broken one the race runs, the log says so when the file is missing, and the pads join with their first button.
+- The package check runs the list test with the files of the package: passed on Linux.
+
+These were virtual controllers. No real one was tried.
+
 ## 2026-12-27 · Set up in any folder
 
 A bracket, an ampersand or an apostrophe in the path stopped the build, because CMake passed the paths of its own small build steps to the shell
