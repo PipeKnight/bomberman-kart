@@ -1,5 +1,16 @@
 # Bomberman Kart — development status
 
+## 2026-12-28 · After the setup no vector program is left to compile
+
+The setup of 1.0.0 prepares 81 vector programs. I counted the ones the game still had to compile in the first drive of every kind, each from
+power-on or from a saved state, with the finished 1.0.0 build and a fresh copy of its programs: **none**.
+
+- **Seen in the pictures of these runs:** a Grand Prix race; Speed Race, Battle Race, Time Attack and Random Challenge with one and with two
+  players; the five Challenge Games with two players (Burst Football, Touch Bomb, Survival Kart, Bomber Sumo, Jump Bomb); a four-player race on a
+  split screen; a classic match; the demonstrations behind the title.
+- **Control:** with one of the 81 taken away the same count reported six new ones, so it does notice a missing program.
+- **Not covered:** every course and every character in each of these, Tag Battle and Tandem Battle in this count.
+
 ## 2026-12-28 · 1.0.0: the finished files
 
 The packages of `33b159f`, built on GitHub's machines. Their own checks passed on Windows, Linux and macOS. Tried here on Linux with my disc image:
