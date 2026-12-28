@@ -29,7 +29,7 @@ the RecompLauncher profile covers.
 ## Download and play
 
 The game needs a graphics card with Direct3D 12 or Vulkan, on a Mac Metal. On Windows, Intel graphics of the 4th Core generation (2013, such as HD
-Graphics 4400) and older have neither. There the processor draws the picture from 0.1.3 on, and that is too slow to play.
+Graphics 4400) and older have neither. There the processor draws the picture from 1.0.0 on, and that is too slow to play.
 
 | System | File | Needed first |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ file in the folder `logs` says why. Memory card, keys, quick saves and logs are 
 `%LOCALAPPDATA%\BombermanKartRecomp`, `~/.local/share/BombermanKartRecomp` or
 `~/Library/Application Support/BombermanKartRecomp`.
 
-- **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, multitap, quit.
+- **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, multitap, quit. A short note at the start says so.
 - **Three or four players** need the multitap switched on, in that menu (from the next start) or with `--multitap on`.
 - Controllers are known by their model, many of them through the community's list. One that is not known joins when you press a button on it. If its buttons are in the wrong places, F1, Change keys, Gamepad buttons
   swaps them. If a pad has an X-input mode, that one is always known.
@@ -52,6 +52,22 @@ file in the folder `logs` says why. Memory card, keys, quick saves and logs are 
   Controllers lets the players change them.
 - `--controls racing-triggers` puts accelerator and brake on the triggers and leaves the buttons free.
 - `--help` lists every option.
+
+| | Keyboard | Controller |
+| --- | --- | --- |
+| Accelerate | Up or W | Cross, or right stick up |
+| Brake | Down or S | Square, or right stick down |
+| Steer, move in menus | Left and Right, or A and D | left stick or D-pad |
+| Drift; bomb in the classic mode | Space | Circle, also R1 for drifting |
+| Use an item | E or left Shift | L1 |
+| Reverse | R | Triangle |
+| Look back | B | L2 or R2 |
+| Change the view | C | Select |
+| Confirm | Enter | Cross |
+| Go on at "Press Start Button", pause, back in the menus | Escape | Start, and Triangle for back |
+
+These keys are new in 1.0.0. If you have changed keys, your `keys.ini` stays as it is; otherwise the new ones replace the old ones. F1, Change keys changes them.
+The game has other button layouts under Option, Controller, Config Buttons; the table is for its Type A.
 
 ## Developing
 
@@ -74,7 +90,8 @@ Images, the boot program, generated code, saves and captures stay under `local/`
 The runtime is [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp) at a pinned revision plus the
 [patch stack](patches/order.txt) shared with my other PS2 ports. Several patches bring later upstream work by
 ripsnort, exoteric33, Stilgear and AsuraSerph (MIT) to that revision; each file names its source. Ending the parts of the
-setup together with it ([together.py](tools/together.py)) comes from my [WRC 3](https://github.com/PipeKnight/wrc-3) port. Achievements use
+setup together with it ([together.py](tools/together.py)) comes from my [WRC 3](https://github.com/PipeKnight/wrc-3) port,
+the driving keys and the note at the start from [WRC: Rally Evolved](https://github.com/PipeKnight/wrc-rally-evolved). Achievements use
 [rcheevos](https://github.com/RetroAchievements/rcheevos). MIT licence. No code comes from other Bomberman Kart
 recompilation projects.
 

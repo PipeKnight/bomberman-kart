@@ -1,5 +1,43 @@
 # Bomberman Kart — development status
 
+## 2026-12-27 · Driving keys, a note at the start, a log line for slow seconds
+
+The next version is 1.0.0. The number 0.1.3 was never published.
+
+**Keys.** Until now the arrow keys only steered and moved in the menus, and Space or Enter accelerated. The arrow keys or W A S D now drive and move
+through the menus, as in my WRC: Rally Evolved port, where [driving-keys.patch](../patches/driving-keys.patch) comes from (`19a9c44`). The keys
+for the other buttons are this game's own; the README has the table. Three findings made the choice:
+
+- Right stick up accelerates and right stick down brakes, and only the race reads it (`plPadInterrupt`). In the menus and the classic mode it does nothing.
+  So Up can be D-pad up and right stick up together: the same pictures as with Cross in a race, and one step in a menu.
+- The game's own page (Option, Controller, Config Buttons) says that Circle and R1 drift and that Triangle reverses. The notes of the published versions
+  said that R1 and Circle reverse. That was wrong.
+- Escape is Start and Triangle together. It pauses and resumes a race and goes back in the menus. In the first list after the title it opens Kart World,
+  as Start does. "Press Start Button" needs Escape too, Enter is Cross.
+
+A `keys.ini` with the old default keys is renewed once. One with a changed key stays as it is.
+
+**Note.** [start-hint.patch](../patches/start-hint.patch), from the same port, says "F1: menu and quit" for five seconds. This game shows nothing
+at first, and the note was over before there was a picture. It now waits for the first one.
+
+**Log.** [slow-seconds.patch](../patches/slow-seconds.patch), from my Enthusia port (`72d2637`) in the form of Kaido Battle 2, writes a line for each second
+that runs too slowly: how busy the processor was, and how long the program waited for the graphics card.
+
+Tried on Linux with real key presses in the game's window. The server was busy, so the game ran at about ten pictures a second:
+
+- **Race:** Up drives, Left and Right steer, Space drifts, E fires the item, B looks back, C changes the view, S brakes. Escape pauses and resumes. W and S move in the
+  pause menu, Enter chooses. F1 opens the quick menu.
+- **Menus:** Escape leaves the title, S goes down the list, Enter opens the options.
+- **The three files:** old default keys become the new ones, a file with one changed key stays the same byte for byte, and a new file has the new keys.
+- **The note:** from power-on at two window sizes, a picture every 0.7 seconds. It came with the first picture, about 10 seconds of game time in, stayed for
+  five seconds and was gone when the language menu stood still.
+- **Pictures:** eleven of a race are the same with and without the three patches, on the graphics card. This and the key presses were done just before the
+  note learned to wait; nothing else has changed since.
+- `ps2padtest`: 199 and 201 checks for the two layouts, 22 for wheels, 154 with the community's list, none failed.
+
+**A sound fault of my Tourist Trophy port is not in this game.** There engine sounds started again and again on new voices. Here 40 seconds of a race had 1,150 starts, none
+again on the same voice within 50 ms. One sound comes in close pairs, on an even beat of 0.195 seconds, and is switched off each time: that is the music.
+
 ## 2026-12-27 · A computer without a usable graphics card
 
 On Windows computers whose graphics chip has neither Direct3D 12 nor Vulkan, only Microsoft's Basic Render Driver is left, a graphics card that a
@@ -838,7 +876,7 @@ points the cup ends at the title, which I also saw. The inputs of the used races
 
 **Items.** L1 uses the item. In a separate drive of race 1 the kart picked up and used five
 (types 2, 1, 2, 1, 5): the game's item slot empties after each press. The cup races above
-used none. **Reverse** is R1 or Circle; Square only brakes.
+used none. Square only brakes. (R1 and Circle drift and Triangle reverses, by the game's own page; this entry said otherwise until 2026-12-27.)
 
 ## 2026-12-23 · Wide mode
 
