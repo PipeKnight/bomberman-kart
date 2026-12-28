@@ -1,5 +1,21 @@
 # Bomberman Kart — development status
 
+## 2026-12-28 · 1.0.0: the finished files
+
+The packages of `33b159f`, built on GitHub's machines. Their own checks passed on Windows, Linux and macOS. Tried here on Linux with my disc image:
+
+- **Setup in an empty home folder without build tools:** 7 minutes. From power-on into the first Grand Prix race with the new keys, on an NVIDIA card: Up drives, Left steers,
+  Escape pauses and goes on.
+- **Over the published 0.1.2:** 10 minutes, no tools fetched. The memory card, `keys.ini` with a changed key and a quick save stayed the same byte for byte. The ranking
+  shows the same picture, and the quick save of 0.1.2 loads. With the old default keys the new ones are written into `keys.ini`.
+- **RecompLauncher's part:** the setup step and a start with every setting of the profile, with the software renderer.
+- **A raw CD dump** (`.bin`, Mode 2/2352, one track), with and without its `.cue` beside it: accepted, the converted image is the same as my `.iso`, and the game starts from it.
+  A `.cue` chosen instead of the `.bin` is refused with a message. I made the dump from my own image. That image is a rebuilt one, not a copy of the original CD, so an original
+  is not tried. The setup looks only at the disc's serial.
+- **The Windows EXE under Wine:** takes the `.iso` and the `.bin`, refuses two other games and a file that is no disc, and begins to compile.
+
+Not tried: a Windows PC, a Mac with a disc, a Steam Deck, AMD and Intel cards, real controllers.
+
 ## 2026-12-27 · Driving keys, a note at the start, a log line for slow seconds
 
 The next version is 1.0.0. The number 0.1.3 was never published.
