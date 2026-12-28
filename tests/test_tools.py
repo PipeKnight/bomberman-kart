@@ -163,6 +163,14 @@ class Player(unittest.TestCase):
             self.assertTrue("a step" in text and "Error: a reason" in text and str(path) in out.getvalue(), text)
             self.assertNotIn(str(Path.home()), text)
 
+    def test_the_setup_says_what_became_of_the_card(self):
+        start, end = "[gpu] Some Card (driver) on Vulkan", "[ee] stopped after 2 frames"
+        for lines, expected in (((start, end), "Graphics card ready"), ((start,), "not prepared"), ((start, "[gpu] pipeline FAILED", end), "not prepared"),
+                                (("[gpu] Vulkan has only a software adapter (llvmpipe): not used", "[gs] WebGPU unavailable, using the software renderer", end), "too slow to play")):
+            with self.subTest(lines=lines), tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said:
+                desktop.warm_card(Path(temp), [sys.executable, "-c", f"print({chr(10).join(lines)!r})"], "clang++")
+                self.assertIn(expected, said.getvalue())
+
     def test_a_card_that_cannot_be_prepared_does_not_stop_the_setup(self):
         with tempfile.TemporaryDirectory() as temp:
             for command in ([str(Path(temp) / "missing")], [sys.executable, "-c", "raise SystemExit(3)"], [sys.executable, "-c", "print('no card')"]):

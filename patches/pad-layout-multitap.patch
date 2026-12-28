@@ -1,0 +1,36 @@
+Controllers without a known button layout, with a multitap
+
+pad-layout.patch looks for the new controller in two ports only. With multitap.patch it may be in port 3 or 4: it played there, but its first
+press reached the game and no message said which player it is. Now all ports count. With a multitap the picture also asks for a button when
+player 1 already has a controller and another port is free.
+
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -379,7 +379,8 @@
+         SDL_Joystick *j = pad_guess::waiting.back().handle;
+         std::fprintf(stderr, "[pad] SDL knows no button layout for %s (%04x:%04x, %d axes, %d buttons, %d hats); it joins with its first button\n", name.c_str(),
+                      SDL_JoystickGetVendor(j), SDL_JoystickGetProduct(j), SDL_JoystickNumAxes(j), SDL_JoystickNumButtons(j), SDL_JoystickNumHats(j));
+-        if (!g_pads[0]) g_pad_note = pad_guess::label(j) + ": press a button on it to play";
++        const auto free = [] { return std::count(g_pads, g_pads + pad_count(), nullptr) > 0; };
++        if (!g_pads[0] || (pad_count() > 2 && free())) g_pad_note = pad_guess::label(j) + ": press a button on it to play";
+         return;
+     }
+     for (const auto &w : pad_guess::waiting)
+@@ -395,7 +396,7 @@
+     const int device = pad_guess::accept(id, name, map);
+     if (device < 0) return;
+     open_pad(device);
+-    for (int port = 0; port < 2; ++port)
++    for (int port = 0; port < pad_count(); ++port)
+         if (g_pads[port] && SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(g_pads[port])) == id) {
+             std::fprintf(stderr, "[pad] layout by its shape: %s\n", map.c_str());
+             g_block_input[port] = true;  // the button that says "here I am" is not for the game
+@@ -403,7 +404,7 @@
+             pad_guess::forget(id);
+             return;
+         }
+-    g_pad_note = name + " is not used: there are two controllers already";
++    g_pad_note = name + " is not used: every port has a controller";
+ }
+ 
+ // --- PS2_PAD_SCRIPT: virtual controllers, to test without hardware ---

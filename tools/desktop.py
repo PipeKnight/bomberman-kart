@@ -27,6 +27,7 @@ import together
 TITLE = "Bomberman Kart"
 DATA = "BOMBERMAN_KART_DATA"
 CARD = "BombermanKart.ps2"
+PAD_LIST = ROOT / "third_party/gamecontrollerdb/gamecontrollerdb.txt"  # button layouts of controllers that SDL does not know
 LIB = ".dll" if os.name == "nt" else ".dylib" if sys.platform == "darwin" else ".so"
 # From power-on without a card into the first Grand Prix race. By frame 6500 it has used all 81 vector programs that the kart and
 # classic modes needed in my tests; up to frame 10600 it needs no others.
@@ -190,12 +191,18 @@ def warm_card(slot, command, compiler, api="auto"):
     progress(0.99, "Preparing the graphics card")
     env = environment(slot, compiler, api)
     env.update(SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", PS2_NO_SDL_PICTURE="1")  # no window, but the card draws
+    if sys.platform == "darwin":
+        env["PS2_SDL_RENDERER"] = "1"  # SDL has no Metal window without a screen; the card's programs are made all the same
     log = slot / "warm-card.log"
     try:
         with tempfile.TemporaryDirectory(dir=slot, ignore_cleanup_errors=True) as temp, log.open("wb") as stream:
             together.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--window",
                           "--frames", "2"], env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=180)
-        ready = " on " in "".join(re.findall(r"^\[gpu\] .*", log.read_text(errors="replace"), re.M))
+        text = log.read_text(errors="replace")
+        if "using the software renderer" in text:
+            print(f"No graphics card with {'Metal' if sys.platform == 'darwin' else 'Direct3D 12 or Vulkan' if os.name == 'nt' else 'Vulkan'} could be used. The processor will draw the picture, which is too slow to play", flush=True)
+            return
+        ready = "stopped after 2 frames" in text and re.search(r"^\[gpu\] .* on (Vulkan|Direct3D 12|Metal)$", text, re.M) and "FAILED" not in text
     except (OSError, subprocess.SubprocessError):
         ready = False
     print("Graphics card ready" if ready else f"The graphics card was not prepared, so the first start can take longer; see {log}", flush=True)
@@ -280,7 +287,7 @@ def play(args, slot, info, image, compiler):
     data = args.data_dir
     (data / "logs").mkdir(parents=True, exist_ok=True)
     env = environment(slot, compiler, args.api)
-    env.update(PS2_KEYS=str(data / "keys.ini"), PS2_PAD_PROFILE=args.controls, PS2_PAD_PEDAL_RANGE=PEDALS)
+    env.update(PS2_KEYS=str(data / "keys.ini"), PS2_PAD_PROFILE=args.controls, PS2_PAD_PEDAL_RANGE=PEDALS, PS2_PAD_LIST=str(PAD_LIST))
     if args.multitap:
         env["PS2_MULTITAP"] = "1" if args.multitap == "on" else "0"
     if args.size:

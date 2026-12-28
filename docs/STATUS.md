@@ -1,5 +1,95 @@
 # Bomberman Kart — development status
 
+## 2026-12-27 · A computer without a usable graphics card
+
+On Windows computers whose graphics chip has neither Direct3D 12 nor Vulkan, only Microsoft's Basic Render Driver is left, a graphics card that a
+program only plays. A player of my Enthusia port with an Intel HD Graphics of 2013 saw the game crash at the start with it. This port chose
+its card in the same way. [no-software-card.patch](../patches/no-software-card.patch) from there (`1cda224`, with `e49ca32`) passes over such a card.
+The runner's own software renderer draws, and a note over the picture names the cause for 12 seconds. The setup says it too. In the
+first form the note never went away. The one used now is my Wangan Midnight port's correction (`8f391f6`). The crash itself was
+not reproduced, there or here.
+
+Tried on Linux, in a window, from the start of a race:
+
+- **No driver, a software driver (lavapipe), the same asked for by name, and with a controller plugged in at the same time:** each start ran to its
+  end with the note, and drew the same picture as the software renderer chosen by hand.
+- **`PS2_GPU_SOFTWARE_ADAPTER=1`:** the runner takes the software driver as before.
+- **How long the note stays:** without a driver, a picture every 2 seconds for 44 seconds. In the first form it was there to the end, now it is gone at
+  second 12.
+- **Before the correction of the note, a real card (NVIDIA):** used as before, nine pictures the same as without the patch, no note.
+- `tools/check_package.py` now also starts the runner without choosing an API, as a player does. Passed on Linux without a driver. For Windows and macOS
+  the next build of the packages has to show it.
+
+The setup prepares the graphics card in a window without a screen. SDL has no Metal there, so on a Mac this step could not work. It now does without
+such a window. Not seen on a Mac yet.
+
+**It is too slow to play like that.** The software renderer needs about 720 million processor cycles for a picture in a race with twelve karts, and 410 million
+with four players (E-cores of an i5-13500, 300 pictures each). Two cores at 1.7 GHz have 3,400 million a second: at best 5 pictures a second instead
+of 50. This is counted, not measured on such a computer.
+
+## 2026-12-27 · Button layouts from the community's list
+
+A controller that SDL does not know is now looked up in [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) (`70f82c2`, zlib
+licence), which comes with the port unchanged. With an entry it joins at once with the right buttons; without one it gets the usual layout as
+before. The way comes from my Initial D port (`0d75bd1`).
+
+With several pads of one model that only the list knows, connected together, only the first one joined. Four virtual pads in a race showed it.
+[pad-list.patch](../patches/pad-list.patch) has the correction, and its test now plugs in two such pads at once.
+
+- `ps2padtest` with the list: 154 checks, all 8BitDo entries for Windows among them, none failed. Without the correction one fails. The other
+  layouts as before: 180, 182 and 22 checks.
+- Four pads in a race whose layout only a made-up list gives: players 1 to 4, each with its own accelerator.
+- Without the file or with a broken one the race runs, the log says so when the file is missing, and the pads join with their first button.
+- The package check runs the list test with the files of the package: passed on Linux.
+
+These were virtual controllers. No real one was tried.
+
+## 2026-12-27 · Set up in any folder
+
+A bracket, an ampersand or an apostrophe in the path stopped the build, because CMake passed the paths of its own small build steps to the shell
+without protecting them. [any-folder.patch](../patches/any-folder.patch) from my Initial D port (`09b598f`) lets CMake quote them.
+
+Tried on Linux with the programs a SteamOS has and the real disc, everything in a folder named `Kart (SD) & it's, [2]`: the 0.1.2 package stopped
+after 45 seconds with "Syntax error". The package of the new version set the game up in 8 minutes on a busy server, and 1100 frames ran after
+that without a screen (software renderer). Windows and macOS were not tried with such a folder.
+
+## 2026-12-26 · Controllers that get lost and come back
+
+A controller that is pulled out, or whose battery is empty, now comes back to its own player, in any order. The players can change controllers in the
+quick menu. Both come from my Rumble Racing port, in the form for the four ports of a multitap.
+
+Tried in a race with four players and four virtual controllers:
+
+- **2 and 3 pulled out and back in the other order:** each one drove its own player again. The same with two pads that have no known button layout.
+- **Controller 1 pulled out:** the game sees an empty port for 30 frames. It does not pause by itself. The race goes on, the keyboard has player 1, and the
+  controller drives that player again after it comes back.
+- **F1, Change keys, Gamepad buttons, Controllers:** one press gave the controllers of players 1 to 4 to the players 2, 3, 4 and 1. A
+  controller pulled out after that came back to its new player. The picture says whose controller is gone or back.
+
+The virtual controllers all have one name and one model. Two real ones of the same model without a serial number are not told apart on Linux. No real controller was tried.
+
+## 2026-12-26 · Controllers without a known button layout
+
+SDL knows the buttons of many controllers, but not of all: an 8BitDo pad in its D-input mode was ignored on Windows. Such a pad now gets the
+usual layout for its number of buttons and axes, and joins when somebody presses a button on it. The correction comes from my Initial D port. It
+looked at two ports only. `pad-layout-multitap.patch` adds the ports 3 and 4: the picture asks for a button as long as a port is free and says which
+player the pad became, and the button that joins does not reach the game.
+
+- `ps2padtest`: 180 checks in the classic layout, 182 with the racing triggers, 22 with a wheel, none failed. Controllers with a known layout did the same as before.
+- Four such pads, all of one model, in a race with four players through the multitap: they became players 1 to 4 in the order of their first buttons,
+  and each one drove its own kart.
+- Without the multitap the first two played, and the log said that every port has a controller.
+
+These were virtual controllers. No real one was tried.
+
+## 2026-12-26 · Memory card: less copying while the game saves
+
+The writer of the memory card file keeps its working copy between two writes and gives it back after a while without any. The form comes from my
+WRC: Rally Evolved port. Its own test passes: broken-off writes, a writer that hangs, a second try, quitting, the release of the memory.
+
+In the game, with the card that holds my Time Attack record: Options, Memory Card, Save, overwrite. The 0.1.2 runner and the new one drew the same
+98 pictures. The two card files differ only in the time of the save and the check bytes over it. A new start with the new card shows the record.
+
 ## 2026-12-26 · Straight to the game from RecompLauncher
 
 RecompLauncher starts a game without hiding its console. The Windows program is a console program, so an empty terminal window stood beside the game. The

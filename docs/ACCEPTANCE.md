@@ -35,7 +35,13 @@ were not all repeated with later ones.
 - [x] Battle Race with four pads through a multitap, to its result (software, headless)
 - [x] Multitap chosen in the F1 menu, in `keys.ini` or with an option (virtual controllers)
 - [ ] Multitap with real controllers
+- [x] Four pads without a known button layout, each driving its own kart (virtual controllers, software)
+- [x] Four pads whose layout only the list of controllers gives, each with its own accelerator; the list missing or broken (virtual controllers, software)
+- [x] Controllers pulled out in a race come back to their own players; the players change controllers in the F1 menu (four virtual controllers, software)
 - [x] Player setup from package files on Linux: raw image, build, vector programs, two starts (no screen)
+- [x] Setup and start in a folder with brackets, an ampersand and an apostrophe in its name (Linux, software, no screen)
+- [x] Start without a usable graphics card: the software renderer draws and a note says why (Linux)
+- [ ] The same on Windows
 - [ ] Sound, music and movies checked by ear and against a console
 - [ ] Finished race on Windows in a window, driven by hand
 - [x] Windows, Linux and macOS packages built from one commit and checked without a disc (`6c2e44b`)
@@ -48,6 +54,7 @@ were not all repeated with later ones.
 - [x] The Windows EXE itself with a real disc under Wine: right disc accepted, others refused, setup begins (0.1.1 and 0.1.2)
 - [x] Setup on Linux with only SteamOS's programs in reach, and from power-on into a race (the 0.1.2 AppImage, virtual screen)
 - [x] Update from 0.1.1 to 0.1.2 on Linux: memory card, keys and a quick save stay and work
+- [x] The game's own save with the card writer of 0.1.3: same pictures and same card as 0.1.2, but for the time of the save (software, no screen)
 - [ ] A real SteamOS, a Radeon card
 - [ ] The game set up and started on a real Windows PC and a Mac
 - [ ] RecompLauncher: 4 of 4 features on the published card (the hub's scale of 26 December 2026; up to 0.1.2 it is 3 of 4). [What is claimed](LAUNCHER.md) is tested without the launcher
