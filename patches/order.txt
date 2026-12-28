@@ -112,3 +112,6 @@ pad-layout-multitap.patch
 pad-ports-multitap.patch
 pad-list.patch
 no-software-card.patch
+driving-keys.patch
+start-hint.patch
+slow-seconds.patch

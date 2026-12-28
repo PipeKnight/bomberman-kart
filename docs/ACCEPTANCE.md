@@ -54,7 +54,7 @@ were not all repeated with later ones.
 - [x] The Windows EXE itself with a real disc under Wine: right disc accepted, others refused, setup begins (0.1.1 and 0.1.2)
 - [x] Setup on Linux with only SteamOS's programs in reach, and from power-on into a race (the 0.1.2 AppImage, virtual screen)
 - [x] Update from 0.1.1 to 0.1.2 on Linux: memory card, keys and a quick save stay and work
-- [x] The game's own save with the card writer of 0.1.3: same pictures and same card as 0.1.2, but for the time of the save (software, no screen)
+- [x] The game's own save with the card writer of 1.0.0: same pictures and same card as 0.1.2, but for the time of the save (software, no screen)
 - [ ] A real SteamOS, a Radeon card
 - [ ] The game set up and started on a real Windows PC and a Mac
 - [ ] RecompLauncher: 4 of 4 features on the published card (the hub's scale of 26 December 2026; up to 0.1.2 it is 3 of 4). [What is claimed](LAUNCHER.md) is tested without the launcher
