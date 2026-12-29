@@ -1,5 +1,23 @@
 # Bomberman Kart — development status
 
+## 2026-12-29 · 1.0.1: the finished files
+
+The packages of `8ee312e`, built on GitHub's machines. Tried here on Linux with my disc image:
+
+- **Against the published 1.0.0:** inside the Windows, Linux and macOS packages only the version, the three tools with the input fix and one line of `gpu.cpp` differ, with what
+  follows from them (start programs, signature of the app).
+- **Sound and pictures:** one whole recorded Grand Prix race with the programs that the finished files of 1.0.0 and 1.0.1 built. 254 seconds of sound are the same byte for byte,
+  so are 25 pictures and the number of cycles. 1.0.0 against itself gave the same result.
+- **Setup in an empty home folder without build tools:** 500 seconds. From power-on into the first Grand Prix race on an NVIDIA card. While driving, the resolution was changed
+  in the F1 menu from 1x to 2x and to 3x; the race went on each time.
+- **Over 1.0.0:** 680 seconds, no tools fetched. The memory card, `keys.ini` with a changed key and changed settings, and a quick save stayed the same byte for byte. The record is
+  still in the ranking, and the quick save of 1.0.0 loads.
+- **RecompLauncher's part:** the setup step and a start with every setting of the profile, with the software renderer.
+- **The Windows EXE under Wine:** takes the `.iso` and a `.bin` with raw sectors, refuses two other games and a file that is no disc, and begins to compile.
+
+`gpu.cpp`: with Direct3D 12 and Microsoft's older compiler FXC, the start no longer prepares the shaders of resolutions that are not in use. None of these runs used Direct3D, so this
+line is not tried. Also not tried: the start from RecompLauncher on a Windows PC, a Mac with a disc, a Steam Deck, AMD and Intel cards.
+
 ## 2026-12-29 · 1.0.1: the game did not start on some Windows PCs
 
 "[WinError 50] The request is not supported": RecompLauncher starts the finished game with `--direct`. My program then closes its own empty console, but the
