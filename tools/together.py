@@ -1,5 +1,8 @@
 """Start the parts of the setup so that they end with it. A closed launcher ends only the program it started; the compiler or the game that prepares
-itself unseen would go on for minutes, with nothing on the screen to say so."""
+itself unseen would go on for minutes, with nothing on the screen to say so.
+
+No part reads from the standard input, and every start whose output goes elsewhere says so. On Windows a launcher without a console can hand on a
+number that is no usable input; Python copies it for the new program, and Windows answers "[WinError 50] The request is not supported"."""
 from contextlib import contextmanager
 import os
 import signal
@@ -39,6 +42,7 @@ def windows_job():
 @contextmanager
 def started(command, **options):
     """subprocess.Popen for a part of the setup. Leaving the block early, also by Ctrl+C, ends the part."""
+    options.setdefault("stdin", subprocess.DEVNULL)
     if os.name == "nt":
         windows_job()
         part = subprocess.Popen(command, **options)
