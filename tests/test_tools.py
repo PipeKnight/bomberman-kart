@@ -1,4 +1,6 @@
 """Checks of the disc reader and the player's options with made-up images. No game data."""
+import argparse
+import ast
 import contextlib
 import io
 import json
@@ -11,6 +13,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 import zipfile
 import zlib
 
@@ -76,6 +79,70 @@ class Discs(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "truncated"):
             disc.identify(short)
         short.file.close()
+
+
+@contextlib.contextmanager
+def unusable_input():
+    """Windows: the standard input is a number that cannot be copied, as a launcher without a console can leave it. Error 50 if this process
+    has a handle of a kind that Windows refuses to copy, otherwise error 6 with a number that belongs to nothing."""
+    import _winapi
+    import ctypes
+    from ctypes import wintypes
+    kernel, me, name = ctypes.WinDLL("kernel32"), _winapi.GetCurrentProcess(), wintypes.DWORD(-10)
+    kernel.SetStdHandle.argtypes = [wintypes.DWORD, wintypes.HANDLE]
+    kernel.GetStdHandle.argtypes = [wintypes.DWORD]
+    kernel.GetStdHandle.restype = wintypes.HANDLE
+
+    def refusal(handle):
+        try:
+            _winapi.CloseHandle(_winapi.DuplicateHandle(me, handle, me, 0, True, _winapi.DUPLICATE_SAME_ACCESS))
+        except OSError as error:
+            return error.winerror
+    handle = next((h for h in range(4, 4000, 4) if refusal(h) == 50), 0x7FFFFFF0)
+    before = kernel.GetStdHandle(name)
+    kernel.SetStdHandle(name, handle)
+    try:
+        yield refusal(handle)
+    finally:
+        kernel.SetStdHandle(name, before)
+
+
+class Input(unittest.TestCase):
+    @unittest.skipUnless(os.name == "nt", "only Windows copies the input for a new program")
+    def test_an_unusable_input_stops_neither_the_setup_nor_the_game(self):
+        import build
+        import together
+        with tempfile.TemporaryDirectory() as temp:
+            slot = Path(temp)
+            (slot / "game").mkdir()
+            (slot / "game/TEST.ELF").write_bytes(b"made up")
+            args = argparse.Namespace(data_dir=slot / "data", api="auto", controls="classic", multitap=None, size=None, presentation="standard", vsync=None,
+                                      scale=None, fullscreen=False, widescreen=False, no_card=True, frames=None)
+            game = [sys.executable, "-I", "-c", "print('the game runs')"]
+
+            def play():
+                with mock.patch.object(desktop, "runner_command", return_value=game):
+                    desktop.play(args, slot, {"program": "TEST.ELF"}, "disc.iso", sys.executable)
+                self.assertIn("the game runs", next((args.data_dir / "logs").iterdir()).read_text())
+
+            def part():
+                with (slot / "part.log").open("wb") as log:
+                    together.run(game, stdout=log)
+            for name, start in (("version of the compiler", lambda: desktop.slot_for(slot, b"made up")), ("start of the game", play),
+                                ("part of the setup", part), ("choice of the processor", lambda: build.best_cpu(sys.executable))):
+                with self.subTest(name), mock.patch.dict(os.environ, CXX=sys.executable), contextlib.redirect_stdout(io.StringIO()):
+                    with unusable_input() as code:
+                        self.assertIn(code, (6, 50))
+                        start()
+
+    def test_every_start_with_its_output_elsewhere_names_its_input(self):
+        import package
+        for name in package.TOOLS:
+            for call in ast.walk(ast.parse((ROOT / f"tools/{name}.py").read_text(encoding="utf-8"))):
+                if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and getattr(call.func.value, "id", "") == "subprocess":
+                    options = {option.arg for option in call.keywords}
+                    if call.func.attr == "check_output" or options & {"stdout", "stderr", "capture_output"}:
+                        self.assertTrue(options & {"stdin", "input"}, f"tools/{name}.py, line {call.lineno}")
 
 
 class Player(unittest.TestCase):
