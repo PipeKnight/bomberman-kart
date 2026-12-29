@@ -50,7 +50,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: PipeKnight/ps2nr
-          ref: 9bd3b6925baf7a5c763b37b82890afdd7dabc279
+          ref: 4814ac0986bfa44f2387a50639f03c59c9d61b11
           path: .ps2nr
           persist-credentials: false
       - uses: actions/setup-python@v7
