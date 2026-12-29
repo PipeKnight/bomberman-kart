@@ -161,7 +161,7 @@ class Launcher {
             Console.WriteLine(Title + " --disc IMAGE [--inspect-disc | --prepare | --direct]");
             Console.WriteLine("  IMAGE is your own Bomberman Kart disc (Europe, SLES-51302): .iso, or .bin with raw sectors");
             Console.WriteLine("  [--data-dir DIR] [--setup-dir DIR] [--jobs N] [--cpu auto|avx2|sse4.1|sse2] [--frames N] [--no-card]");
-            Console.WriteLine("  [--controls classic|racing-triggers|wheel] [--multitap on|off]");
+            Console.WriteLine("  [--controls classic|racing-triggers|wheel] [--multitap on|off] [--hz 50|60]");
             Console.WriteLine("  [--fullscreen] [--size WIDTHxHEIGHT] [--widescreen] [--scale auto|1|2|3|4|low-spec] [--vsync on|off]");
             Console.WriteLine("  [--api auto|dx12|vulkan|software] [--presentation standard|sdl]");
             return 0;

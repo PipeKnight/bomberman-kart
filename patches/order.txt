@@ -115,3 +115,4 @@ no-software-card.patch
 driving-keys.patch
 start-hint.patch
 slow-seconds.patch
+rate-choice.patch

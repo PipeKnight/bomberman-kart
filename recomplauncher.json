@@ -56,6 +56,14 @@
         {"label": "Classic", "args": ["--controls", "classic"]},
         {"label": "Racing triggers", "args": ["--controls", "racing-triggers"]}
       ]
+    },
+    {
+      "id": "pictures-a-second", "label": "Pictures a second", "in": "args",
+      "choices": [
+        {"label": "As set in the game's F1 menu", "args": []},
+        {"label": "50, as on the disc", "args": ["--hz", "50"]},
+        {"label": "60, faster and smoother", "args": ["--hz", "60"]}
+      ]
     }
   ],
   "saves": ["{data}/BombermanKart.ps2", "{data}/keys.ini"],

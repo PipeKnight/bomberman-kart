@@ -10,6 +10,9 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # the portable Python does not add it
+import rates
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -49,7 +52,7 @@ def main():
         presses += [line.split("#")[0].strip() for line in args.route.read_text().splitlines()
                     if line.split("#")[0].strip()]
     command = [args.runner.resolve() if args.runner else work / args.build / "ps2run", game / info["program"], "--disc", info["image"], info["video"],
-               "--game-dir", out, "--quick-dir", out, "--no-record", "--misses", out / "misses.txt",
+               *rates.option(game), "--game-dir", out, "--quick-dir", out, "--no-record", "--misses", out / "misses.txt",
                "--frames", args.frames, "--frames-dir", out, "--frame-every", args.every]
     for press in presses:
         command += ["--press", press]

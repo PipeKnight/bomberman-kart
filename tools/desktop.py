@@ -21,6 +21,7 @@ import backend
 from build import EXE, ROOT
 import disc as discs
 import linux_tools
+import rates
 import symbols
 import together
 
@@ -209,7 +210,7 @@ def warm_card(slot, command, compiler, api="auto"):
 
 
 def runner_command(slot, info, image):
-    return [str(slot / RUNNER), str(slot / "game" / info["program"]), "--disc", str(image), info["video"]]
+    return [str(slot / RUNNER), str(slot / "game" / info["program"]), "--disc", str(image), info["video"], *rates.option(slot / "game")]
 
 
 def slot_for(base, elf):
@@ -220,7 +221,7 @@ def slot_for(base, elf):
     key = hashlib.sha256(elf)
     key.update(backend.revision().encode())
     key.update(subprocess.check_output([compiler, "--version"], stdin=subprocess.DEVNULL))
-    for name in ("build", "disc", "symbols", "desktop", "linux_tools"):
+    for name in ("build", "disc", "symbols", "rates", "desktop", "linux_tools"):
         key.update((ROOT / f"tools/{name}.py").read_bytes())
     return base / key.hexdigest()[:20], compiler
 
@@ -273,7 +274,7 @@ def setup(args):
     warm(slot, runner_command(slot, info, image), compiler)
     if args.api != "software":
         warm_card(slot, runner_command(slot, info, image), compiler, args.api)
-    files = [slot / RUNNER, slot / "game" / program, *(slot / "build").glob("*.dll"), *(slot / "vu").glob("*" + LIB)]
+    files = [slot / RUNNER, slot / "game" / program, slot / "game" / rates.FILE, *(slot / "build").glob("*.dll"), *(slot / "vu").glob("*" + LIB)]
     part = slot / "ready.part"
     part.write_text(json.dumps({f.relative_to(slot).as_posix(): digest(f) for f in files}, indent=2))
     part.replace(slot / "ready.json")
@@ -290,6 +291,8 @@ def play(args, slot, info, image, compiler):
     env.update(PS2_KEYS=str(data / "keys.ini"), PS2_PAD_PROFILE=args.controls, PS2_PAD_PEDAL_RANGE=PEDALS, PS2_PAD_LIST=str(PAD_LIST))
     if args.multitap:
         env["PS2_MULTITAP"] = "1" if args.multitap == "on" else "0"
+    if args.hz:
+        env["PS2_HZ"] = args.hz
     if args.size:
         env["PS2_WINDOW_SIZE"] = args.size
     if args.presentation == "sdl":
@@ -331,6 +334,7 @@ def main():
     p.add_argument("--presentation", choices=("standard", "sdl"), default="standard")
     p.add_argument("--controls", choices=("classic", "racing-triggers", "wheel"), default="classic")
     p.add_argument("--multitap", choices=("on", "off"), help="on: up to four controllers; default: the choice in the F1 menu")
+    p.add_argument("--hz", choices=("50", "60"), help="pictures a second: 50 as on the disc, or 60; default: the choice in the F1 menu")
     p.add_argument("--scale", choices=("auto", "1", "2", "3", "4", "low-spec"), help="default: the choice in the F1 menu")
     p.add_argument("--size", metavar="WIDTHxHEIGHT")
     p.add_argument("--fullscreen", action="store_true")

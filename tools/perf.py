@@ -19,6 +19,9 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # the portable Python does not add it
+import rates
+
 ROOT = Path(__file__).resolve().parents[1]
 # scene: saved state in the work folder, its frame, recorded input
 SCENES = {"race": ("runs/race1/state.bin", 5190, "grand-prix-race.inputs"),
@@ -188,7 +191,8 @@ def time_races(args, display):
             pads = []
         else:
             pads = presses(inputs, end)
-        command = [runner, work / "game" / info["program"], "--disc", info["image"], info["video"], "--load-state", states[scene],
+        command = [runner, work / "game" / info["program"], "--disc", info["image"], info["video"],
+                   *rates.option(work / "game"), "--load-state", states[scene],
                    "--frames", str(end), "--window", "--game-dir", folder, "--quick-dir", folder, "--no-record",
                    "--misses", "misses.txt", *pads]
         if prepare:             # pictures to see that the scene is the right one

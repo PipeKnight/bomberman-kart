@@ -11,6 +11,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the portable Python does not add it
 import backend
+import rates
 
 ROOT = Path(__file__).resolve().parents[1]
 EXE = ".exe" if os.name == "nt" else ""
@@ -96,7 +97,9 @@ def main():
     if args.tools_only:
         return
     info = json.loads((game / "disc.json").read_text())
-    elf = game / info["program"]
+    elf = work / "translate.elf"  # the disc's program, with its times read from memory
+    elf.write_bytes(rates.edited((game / info["program"]).read_bytes()))
+    (game / rates.FILE).write_text(rates.table())
     stage = work / "generated.new"
     shutil.rmtree(stage, ignore_errors=True)
     command = [build / ("eerecomp" + EXE), elf, "--out", stage]

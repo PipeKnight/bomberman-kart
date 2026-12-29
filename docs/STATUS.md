@@ -1,5 +1,27 @@
 # Bomberman Kart — development status
 
+## 2026-12-29 · 60 pictures a second, for the next version
+
+The European game shows 50 pictures a second and takes one step for each. A kart moves by a sixtieth of a second in every step, as it was made for 60, but the clocks add
+a fiftieth. So the clocks are right, and everything on the course is 17 % slow. The setting shows 60 and lets the clocks follow. It is off at first.
+
+[rates.py](../tools/rates.py) changes 32 places in the program before the translation: they read their number from memory instead of holding it. `rate-choice.patch` lets the
+runner write the numbers of the chosen rate there. The picture keeps the European game's lines. The build for these tests also held arithmetic patches that are not finished.
+
+Tested on Linux with scripted controllers, without the sound of a real card and mostly without a window:
+
+- **At 50 nothing changes:** the same kart positions in 1,800 of 1,800 pictures of a race and in 140 of 140 of a classic round, and the same 36 captured pictures, as with a
+  build without the setting.
+- **At 60 the drive is the same,** picture for picture, in 30.0 seconds instead of 36.0. The race clock runs at 0.9999 of real time in both.
+- **Music** keeps its speed: no shift between the two.
+- **Time limits:** a classic round takes 180 real seconds in both. In Touch Bomb, Survival Kart, Bomber Sumo and Jump Bomb the limit is 3:40 at 50 and 3:00 at 60, as the makers
+  planned it for the two kinds of television.
+- **Saves:** a quick save from either rate goes on at the other, with the clock at the new rate. A memory card written at one rate reads at the other. In the classic mode the
+  remaining time is kept in pictures, so it shows other seconds after such a change.
+- **The F1 menu** has the line "Pictures a second". 60 chosen there is written into `keys.ini` and used from the next start.
+
+Not tested: 60 on a screen at full speed, lap records and ghosts at 60.
+
 ## 2026-12-29 · 1.0.1: the finished files
 
 [Version 1.0.1](https://github.com/PipeKnight/bomberman-kart/releases/tag/v1.0.1) was published from `8ee312e` ([build](https://github.com/PipeKnight/bomberman-kart/actions/runs/52483725385)).

@@ -44,7 +44,9 @@ file in the folder `logs` says why. Memory card, keys, quick saves and logs are 
 `%LOCALAPPDATA%\BombermanKartRecomp`, `~/.local/share/BombermanKartRecomp` or
 `~/Library/Application Support/BombermanKartRecomp`.
 
-- **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, multitap, quit. A short note at the start says so.
+- **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, multitap, pictures a second, quit. A short note at the start says so.
+- **60 pictures a second:** off at first. The European game shows 50, and everything on the course is 17 % slower than the karts were made for. Choose 60 in that menu
+  (from the next start) or with `--hz 60`. Clocks and time limits go on showing real seconds, the music keeps its speed, and saves work in both.
 - **Three or four players** need the multitap switched on, in that menu (from the next start) or with `--multitap on`.
 - Controllers are known by their model, many of them through the community's list. One that is not known joins when you press a button on it. If its buttons are in the wrong places, F1, Change keys, Gamepad buttons
   swaps them. If a pad has an X-input mode, that one is always known.

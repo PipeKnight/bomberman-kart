@@ -26,7 +26,7 @@ NAME = "BombermanKart"
 APP_ID = "io.github.PipeKnight.BombermanKart"
 PROFILE = ROOT / "recomplauncher.json"
 PACKAGING = ROOT / "packaging"
-TOOLS = ("backend", "build", "desktop", "disc", "linux_tools", "symbols", "together")
+TOOLS = ("backend", "build", "desktop", "disc", "linux_tools", "rates", "symbols", "together")
 LISTS = ("tools/linux-sdk.explicit", *(f"third_party/gamecontrollerdb/{name}" for name in ("gamecontrollerdb.txt", "LICENSE", "COMMIT")))
 
 

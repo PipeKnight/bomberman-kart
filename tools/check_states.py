@@ -14,6 +14,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # the portable Python does not add it
+import rates
+
 ROOT = Path(__file__).resolve().parents[1]
 MAGIC = b"PS2STATE"
 
@@ -66,7 +69,8 @@ def main():
         for name, data, accept in cases:
             path = Path(folder) / "test.state"
             path.write_bytes(data)
-            command = [args.runner.resolve(), work / "game" / info["program"], "--disc", info["image"], info["video"], "--game-dir", folder,
+            command = [args.runner.resolve(), work / "game" / info["program"], "--disc", info["image"], info["video"],
+                       *rates.option(work / "game"), "--game-dir", folder,
                        "--quick-dir", folder, "--no-record", "--load-state", path, "--frames", "1"]
             done = subprocess.run([str(c) for c in command], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300,
                                   cwd=folder)

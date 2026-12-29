@@ -35,6 +35,8 @@ were not all repeated with later ones.
 - [x] Battle Race with four pads through a multitap, to its result (software, headless)
 - [x] Multitap chosen in the F1 menu, in `keys.ini` or with an option (virtual controllers)
 - [ ] Multitap with real controllers
+- [x] 60 pictures a second: race clock, four of the Challenge Games, a classic round, music, saves (software, without a window)
+- [ ] 60 pictures a second played on a screen; lap records and ghosts at 60
 - [x] Four pads without a known button layout, each driving its own kart (virtual controllers, software)
 - [x] Four pads whose layout only the list of controllers gives, each with its own accelerator; the list missing or broken (virtual controllers, software)
 - [x] Controllers pulled out in a race come back to their own players; the players change controllers in the F1 menu (four virtual controllers, software)

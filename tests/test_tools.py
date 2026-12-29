@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import desktop
 import disc
+import rates
 
 
 def record(name, lba, size, flags=0):
@@ -116,7 +117,7 @@ class Input(unittest.TestCase):
             slot = Path(temp)
             (slot / "game").mkdir()
             (slot / "game/TEST.ELF").write_bytes(b"made up")
-            args = argparse.Namespace(data_dir=slot / "data", api="auto", controls="classic", multitap=None, size=None, presentation="standard", vsync=None,
+            args = argparse.Namespace(data_dir=slot / "data", api="auto", controls="classic", multitap=None, hz=None, size=None, presentation="standard", vsync=None,
                                       scale=None, fullscreen=False, widescreen=False, no_card=True, frames=None)
             game = [sys.executable, "-I", "-c", "print('the game runs')"]
 
@@ -143,6 +144,47 @@ class Input(unittest.TestCase):
                     options = {option.arg for option in call.keywords}
                     if call.func.attr == "check_output" or options & {"stdout", "stderr", "capture_output"}:
                         self.assertTrue(options & {"stdin", "input"}, f"tools/{name}.py, line {call.lineno}")
+
+
+class Rates(unittest.TestCase):
+    """tools/rates.py on a made-up program that holds the old words at the right places."""
+
+    def program(self):
+        words = {}
+        for at, name in rates.CONSTANTS:
+            value = rates.VALUES[name]
+            words[at], words[at + 4] = 0x3C020000 | value >> 16, 0x34420000 | value & 0xFFFF
+        for at, (old, _) in rates.rewritten().items():
+            words.update({at + 4 * i: w or 0 for i, w in enumerate(old)})
+        code = bytearray(max(words) + 4 - 0x100000)
+        for at, w in words.items():
+            struct.pack_into("<I", code, at - 0x100000, w)
+        head = bytearray(0x100)
+        head[:4] = b"\x7fELF"
+        struct.pack_into("<I", head, 28, 52)
+        struct.pack_into("<H", head, 44, 1)
+        struct.pack_into("<8I", head, 52, 1, 0x100, 0x100000, 0x100000, len(code), len(code), 5, 0x80)
+        return bytes(head + code)
+
+    def test_clocks_read_the_table(self):
+        old = self.program()
+        new = rates.edited(old)
+        self.assertEqual(len(new), len(old))
+        at, _ = rates.CONSTANTS[0]
+        upper, lower = struct.unpack_from("<2I", new, 0x100 + at - 0x100000)
+        self.assertEqual(upper, 0x3C020010)  # lui 0x10, then a load from just below 0x100000
+        self.assertEqual(0x100000 + (lower & 0xFFFF) - 0x10000, rates.PLACE["step"])
+        self.assertEqual(lower >> 26, 0x23)
+        lines = [[int(x, 16) for x in line.split()] for line in rates.table().splitlines()]
+        self.assertEqual([a for a, _, _ in lines], list(rates.PLACE.values()))
+        self.assertLess(max(a for a, _, _ in lines), 0x100000)
+        self.assertEqual(lines[0][1], rates.VALUES["step"])
+
+    def test_another_program_is_refused(self):
+        damaged = bytearray(self.program())
+        damaged[0x100 + rates.CONSTANTS[-1][0] - 0x100000] ^= 1
+        with self.assertRaisesRegex(ValueError, "The program differs"):
+            rates.edited(bytes(damaged))
 
 
 class Player(unittest.TestCase):
