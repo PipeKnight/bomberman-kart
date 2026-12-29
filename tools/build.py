@@ -21,7 +21,7 @@ FLAGS = {"sse2": "-ffp-contract=off", "sse4.1": "-msse4.1 -ffp-contract=off", "a
 
 def best_cpu(compiler):
     """What the compiler reports for this computer; sse2 also stands for other processors. As in The Fast and the Furious (dd35095)."""
-    macros = subprocess.run([compiler, "-march=native", "-dM", "-E", "-x", "c++", os.devnull], capture_output=True, text=True).stdout
+    macros = subprocess.run([compiler, "-march=native", "-dM", "-E", "-x", "c++", os.devnull], stdin=subprocess.DEVNULL, capture_output=True, text=True).stdout
     return next((name for name, macro in (("avx2", "__AVX2__"), ("sse4.1", "__SSE4_1__"))
                  if re.search(rf"^#define {macro} 1$", macros, re.M)), "sse2")
 
@@ -101,7 +101,7 @@ def main():
     command = [build / ("eerecomp" + EXE), elf, "--out", stage]
     if args.entries:
         command += ["--entries", args.entries]
-    report = subprocess.run(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    report = subprocess.run(command, stdin=subprocess.DEVNULL, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     (work / "translate.log").write_text(report.stdout)
     print(report.stdout[-1500:])
     report.check_returncode()
