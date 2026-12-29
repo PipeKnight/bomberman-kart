@@ -1,5 +1,21 @@
 # Bomberman Kart — development status
 
+## 2026-12-29 · Arithmetic to the last bit: right, but left out for now
+
+The two demonstrations behind the title are recorded button presses. With this port they leave the road, because the console's multiplier, divider and root are off by one in
+the last place in their own way, and small differences add up. Patches from my R: Racing Evolution and Tourist Trophy ports do these like the console. With them both
+demonstrations stay on the road to their end, and a faster form of the patches gives the same position bit for bit in 2,471 and 2,479 pictures.
+
+They cost too much for a race, though. Million instructions a picture, whole program without drawing, 1,000 pictures each, no compiler running:
+
+| | 1.0.0 | first form | faster form |
+| --- | --- | --- | --- |
+| Race | 122.2 | 136.5 | 129.9 (+6.3 %) |
+| Race with four players | 120.6 | 131.6 | 126.5 (+4.9 %) |
+
+About 0.7 of the faster form's numbers is a table that is filled once at the start. My limit is about 2 %, so the next version keeps the old arithmetic. In a race that somebody
+drives, nothing is known to go wrong because of it.
+
 ## 2026-12-29 · 60 pictures a second, for the next version
 
 The European game shows 50 pictures a second and takes one step for each. A kart moves by a sixtieth of a second in every step, as it was made for 60, but the clocks add
