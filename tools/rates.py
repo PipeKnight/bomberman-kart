@@ -9,10 +9,14 @@ Nothing that moves a kart is touched: recorded drives (ghosts, replays, the titl
 A translated program cannot change its constants, so before the translation (edited) these places are made to read them from unused memory below
 the program instead. The runner fills that memory with the values of the chosen rate (table) before the first instruction and after a quick save
 is loaded. Names and addresses come from the debug section of SLES_513.02.
+
+A program that differs at any of these places is translated as it is. It has no choice of 60 then, and its clocks run as on the disc.
 """
+import hashlib
 import struct
 
-FILE = "rates.txt"  # beside the program
+FILE = "rates.txt"  # beside the program; only there if its translation needs it
+KNOWN = "39a5a12bde2be9f31588d10345495e6b2c409f9ec944b39aad95f8712986b09f"  # SHA-256 of SLES_513.02: this one has to fit
 BASE = 0xFFF00  # the program starts at 100000, nothing lies below it
 WORDS = {  # name: value at 50 Hz, at 60 Hz
     "step": (1 / 50, 1 / 60), "ghost": (1.2, 1.0), "t30": (40.0, 30.0), "t60": (75.0, 60.0), "t100": (120.0, 100.0), "t180": (220.0, 180.0),
@@ -56,10 +60,13 @@ def rewritten():
 def edited(elf):
     """The program with these places changed. Every old word is checked first."""
     data = bytearray(elf)
-    offset, start, size = next((o, v, n) for t, o, v, _, n in (struct.unpack_from("<5I", elf, struct.unpack_from("<I", elf, 28)[0] + 32 * i)
-                                                              for i in range(struct.unpack_from("<H", elf, 44)[0])) if t == 1 and v <= 0x100000 < v + n)
+    offset, start, size = next(((o, v, n) for t, o, v, _, n in (struct.unpack_from("<5I", elf, struct.unpack_from("<I", elf, 28)[0] + 32 * i)
+                                                               for i in range(struct.unpack_from("<H", elf, 44)[0])) if t == 1 and v <= 0x100000 < v + n), (0, 0, 0))
+    size = min(size, len(elf) - offset)
 
     def word(at):
+        if not 0 <= at - start <= size - 4:
+            raise ValueError(f"The program ends before {at:X}")
         return struct.unpack_from("<I", data, offset + at - start)[0]
 
     def put(at, value):
@@ -81,9 +88,25 @@ def edited(elf):
     return bytes(data)
 
 
+def prepare(program, target):
+    """Write what is to be translated to target. True if the 60 Hz setting works with it."""
+    data, table_file = program.read_bytes(), program.parent / FILE
+    table_file.unlink(missing_ok=True)
+    try:
+        target.write_bytes(edited(data))
+    except ValueError as difference:
+        if hashlib.sha256(data).hexdigest() == KNOWN:
+            raise
+        print(f"This program has no choice of 60 pictures a second. {difference}", flush=True)
+        target.write_bytes(data)
+        return False
+    table_file.write_text(table())
+    return True
+
+
 def option(game):
-    """What the runner needs with a program translated from here; without it its clocks stand still."""
-    return ["--rates", str(game / FILE)]
+    """What the runner needs with an edited program; without it its clocks stand still. Nothing for a program that was left as it is."""
+    return ["--rates", str(game / FILE)] if (game / FILE).is_file() else []
 
 
 def table():

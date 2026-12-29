@@ -227,7 +227,8 @@ class Launcher {
             Environment.SetEnvironmentVariable("CXX", "clang++");
             args.InsertRange(0, new[] {"-I", "-B", Path.Combine(tmp, @"tools\desktop.py")});
             int code = Run(python, args, quiet);
-            if (code != 0 && interactive) MessageBox.Show("Bomberman Kart stopped with an error. The console window and the logs folder in\n" +
+            if (code == 3 && interactive) MessageBox.Show("The game is already running. Close it before you start it again.", Title);
+            else if (code != 0 && interactive) MessageBox.Show("Bomberman Kart stopped with an error. The console window and the logs folder in\n" +
                 data + "\nsay why.", Title);
             return code;
         } catch (Exception e) {
