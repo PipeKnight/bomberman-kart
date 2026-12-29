@@ -1,5 +1,20 @@
 # Bomberman Kart — development status
 
+## 2026-12-29 · 1.0.1: the game did not start on some Windows PCs
+
+"[WinError 50] The request is not supported": RecompLauncher starts the finished game with `--direct`. My program then closes its own empty console, but the
+number of that console's input stayed behind and went on to Python. Python copies the input for every program whose output it redirects, and Windows refuses a
+number that no longer belongs to an input. Players reported it for two of my other ports; the setup had finished there. This game has the same start program.
+
+Now the program hands on an empty input, and every start in the tools names one as well. Taken from my Kaido Racer port (`4139e38` and `1a6b027`), where the
+cause was found on GitHub's Windows Server 2022 and 2025. With each build of the packages, without game data:
+
+- [windows_launcher.py](../tests/windows_launcher.py) compiles the real start program and starts it in four ways, with and without a console of its own.
+- Another test gives the four kinds of start in the tools an input that cannot be copied. On other systems a test reads the source of all packaged tools for
+  starts that forget to name one.
+
+The whole way from RecompLauncher into the game was not run on such a PC. The game itself has not changed, but the setup runs once more after the update.
+
 ## 2026-12-28 · After the setup no vector program is left to compile
 
 The setup of 1.0.0 prepares 81 vector programs. I counted the ones the game still had to compile in the first drive of every kind, each from
