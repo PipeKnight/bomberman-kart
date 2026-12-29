@@ -1,10 +1,9 @@
-On Windows, if Direct3D 12 falls back to the older FXC shader compiler, startup now skips shaders for unused resolutions. The first manual switch to a different scale can take longer. Auto keeps its fast return to 1×. DXC, Vulkan and Metal keep their existing behavior.
-
 This update fixes a **Windows start error**: with 1.0.0 the game may not start from RecompLauncher and say "[WinError 50] The request is not supported". If you play Bomberman Kart on Windows, please take it.
 
 ### Changes since 1.0.0
 
 - **Windows:** the game starts from RecompLauncher again, also where it said "[WinError 50] The request is not supported" or "[WinError 6] The handle is invalid" after a finished setup. The mistake was in my own start program. I'm sorry about that.
+- **Windows, Direct3D 12 with Microsoft's older shader compiler (FXC):** the start now skips the shaders of resolutions that are not in use. The first time you choose another resolution can take longer. "Auto" still goes back to 1x quickly. Nothing changes with the newer compiler (DXC), with Vulkan or on a Mac. I have not tried this on a PC with FXC.
 
 Nothing else in the game has changed.
 
@@ -51,6 +50,8 @@ The quick menu holds quick saves, picture, resolution, keys and the multitap. Fo
 ### What I tested
 
 - **The finished files of this version:** the setup from my disc image on Linux up to a race, each setting for RecompLauncher, and the update from 1.0.0 with memory card, keys, settings and a quick save kept. The Windows program ran under Wine: it accepts the right disc, refuses a wrong one and begins to compile.
+- **The same game as before:** in one whole recorded race, sound and pictures are the same byte for byte as with 1.0.0.
+- **Another resolution while driving,** twice through the F1 menu, on an NVIDIA card with Vulkan.
 - **The start on Windows,** on Windows Server, with a made-up program in place of the game: this version hands on an input that Windows accepts. The old start program did not, in the same test of my Kaido Racer port. **Nobody has tried the whole way from RecompLauncher into the game on such a PC yet.**
 - **The keys,** with 1.0.0, in a race, the pause menu and the main menu, pressed by a program in the game's window.
 - **Controllers,** with 1.0.0, as virtual devices: four pads in one race, pads that are lost and come back, and pads that only the community's list knows.
