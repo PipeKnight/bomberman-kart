@@ -5,6 +5,9 @@ The game can now run at **60 pictures a second** instead of 50. Everything on th
 - **60 pictures a second:** the European game shows 50, and everything on the course runs about 17% slow there. That comes from the game, not from this port. With 60 the race clock and the time limits still show real seconds, and the music keeps its speed. Memory cards and quick saves work in both. The setting is in the F1 menu and in RecompLauncher, or launch with `--hz 60`.
 - 60 needs a fifth more pictures in the same time. If the game gets slow, choose a lower resolution under F1, or go back to 50.
 - Lap times at 60 are shorter, because the karts drive faster. The game keeps one ranking for both.
+- **The setup shows that it is alive:** its long steps stood still for minutes, which looked like a hang. Now it counts through the translator, the compiler, the unseen race and, on Windows, the download of the build tools.
+- **Started twice:** a second start while the game runs says "The game is already running" and ends. Before, it waited with nothing on the screen until the first game was closed.
+- **Linux, a setup that is closed by force** leaves no compiler running any more.
 
 **After the update the first start sets the game up once more,** which takes as long as the first time. Keep the disc image at hand. Your memory card, keys, settings and quick saves stay.
 

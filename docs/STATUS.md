@@ -1,5 +1,20 @@
 # Bomberman Kart — development status
 
+## 2026-12-29 · The setup in 1.0.2: progress, closing by force, a second start
+
+- **Progress** in every long step, after my Initial D port (`ebf8d96`, `7733ea5`) and R: Racing Evolution port: the translator, each compile step once five seconds passed without
+  news, the unseen race with its picture number and the finished vector programs, the seconds of the graphics card step, and on Windows the megabytes of the build tools. In a
+  setup with two compile jobs on a busy server the longest pause was 15 seconds. The Windows part is only read, not run.
+- **Closed by force** ([together.py](../tools/together.py) from my WRC port, `e7a758f`): the packaged setup was ended while it compiled (11 processes) and during the unseen race
+  (5 processes). Three seconds later none was left, and the next start went on and finished. That was still with the version before (`be6dc9b`); what `e7a758f` adds, a
+  build that ends by a broken pipe, has a test.
+- **A second start** while the game runs is refused with a message. Until now it waited for the end of the first game with nothing on the screen, because the start program keeps the
+  setup's lock while the game is played. If only the start program was ended and the game goes on, the lock beside the memory card tells (after my TOCA ports, `8f30352`): a
+  second game would have had no card. A start during another setup waits and says so. Tried with the real game: three kinds of second start and one after the start
+  program was ended, all refused within 1.3 seconds; a start after the end of the game has its card.
+- **An unknown boot program** is translated as it is, without the choice of 60; before, the setup stopped. The package check with its tiny made-up program found that. The program of
+  the European disc is known by its SHA-256 and has to fit.
+
 ## 2026-12-29 · Arithmetic to the last bit: right, but left out for now
 
 The two demonstrations behind the title are recorded button presses. With this port they leave the road, because the console's multiplier, divider and root are off by one in
