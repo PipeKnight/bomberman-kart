@@ -2,6 +2,9 @@
 
 ## 2026-12-29 · 1.0.1: the finished files
 
+[Version 1.0.1](https://github.com/PipeKnight/bomberman-kart/releases/tag/v1.0.1) was published from `8ee312e` ([build](https://github.com/PipeKnight/bomberman-kart/actions/runs/52483725385)).
+I downloaded the eight public files once more: they are the ones checked here.
+
 The packages of `8ee312e`, built on GitHub's machines. Tried here on Linux with my disc image:
 
 - **Against the published 1.0.0:** inside the Windows, Linux and macOS packages only the version, the three tools with the input fix and one line of `gpu.cpp` differ, with what
