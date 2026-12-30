@@ -6,6 +6,7 @@ The game can now run at **60 pictures a second** instead of 50. Everything on th
 - 60 needs a fifth more pictures in the same time. If the game gets slow, choose a lower resolution under F1, or go back to 50.
 - Lap times at 60 are shorter, because the karts drive faster. The game keeps one ranking for both.
 - **The setup shows that it is alive:** its long steps stood still for minutes, which looked like a hang. Now it counts through the translator, the compiler, the unseen race and, on Windows, the download of the build tools.
+- **Windows, letters in the folder's name:** letters such as Ł or И in the path of the data folder, also in your user name, could stop the setup. Now any letter works.
 - **Started twice:** a second start while the game runs says "The game is already running" and ends. Before, it waited with nothing on the screen until the first game was closed.
 - **Linux, a setup that is closed by force** leaves no compiler running any more.
 

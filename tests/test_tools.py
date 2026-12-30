@@ -204,6 +204,14 @@ class Rates(unittest.TestCase):
 
 
 class Player(unittest.TestCase):
+    def test_every_part_of_the_setup_uses_utf_8(self):
+        """Python would take the old code page of Windows, and some letters of a folder's name stop the setup then. The option is not inherited."""
+        for name in ("tools/desktop.py", "tools/build.py", "tools/check_package.py", "packaging/Launcher.cs"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            starts = text.count('[sys.executable, "-') + text.count("args.InsertRange(0, ")
+            self.assertEqual(text.count('"-I", "-X", "utf8", "-B"'), starts, name)
+            self.assertEqual(starts, 0 if name.endswith("build.py") else 1, name)
+
     def test_every_tool_starts_with_the_portable_python(self):
         """The portable Python for Windows does not look for modules beside a script; -I does the same here.
         --help must work without other programs."""

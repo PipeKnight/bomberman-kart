@@ -1,5 +1,11 @@
 # Bomberman Kart — development status
 
+## 2026-12-30 · Letters in the folder's name stopped the setup on Windows
+
+Python reads and prints in the old code page of Windows, and the translator names its files in UTF-8. So some letters in the path of the data folder, such as a user's name,
+stopped the setup: every letter that the code page lacks, and also some that it has. Now every part of the setup uses UTF-8, after `0f781df` of my Rumble Racing port, where the
+fault and the fix were seen on GitHub's Windows. The package check works in a folder with such letters.
+
 ## 2026-12-30 · 1.0.2: the finished files
 
 The packages of `c49976a`, built on GitHub's machines. Tried here on Linux with my disc image:
