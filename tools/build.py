@@ -53,6 +53,26 @@ def finish(build, src, compiler):
     print("runner sha256", hashlib.sha256((build / ("ps2run" + EXE)).read_bytes()).hexdigest())
 
 
+def forget_old_places(build, source):
+    """Go on with a build folder only if it was made from the same sources by the CMake that runs now, because its files name both. The CMake can be another
+    one: with square brackets in the path every start of the Windows program runs a copy of its own, and a package manager moves CMake with every version.
+    Finished objects stay where that is possible. (The idea is from my WRC 3 port, 518deb3, by way of Rumble Racing, 559d0dd.)"""
+    cache, ninja = build / "CMakeCache.txt", build / "build.ninja"
+    said = cache.read_text(encoding="utf-8", errors="replace") if cache.is_file() else ""
+    if said and f"CMAKE_HOME_DIRECTORY:INTERNAL={source.as_posix()}\n" not in said:
+        shutil.rmtree(build)  # made from other sources: CMake refuses to go on with it
+        return
+    used, now = re.search(r"^CMAKE_COMMAND:INTERNAL=(.+)$", said, re.M), shutil.which("cmake")
+    try:
+        same = not used or not now or os.path.samefile(used[1], now)
+    except OSError:
+        same = False  # it is gone
+    if not same:  # also if it is still there: the copy of a start that was closed by force may lack files by now
+        ninja.unlink(missing_ok=True)
+    if said and not ninja.is_file():
+        cache.unlink()  # also left by a failed compiler check
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--work", type=Path, default=ROOT / "local")
@@ -79,9 +99,7 @@ def main():
                  f"-DCMAKE_CXX_COMPILER={compiler}", f"-DCMAKE_CXX_FLAGS={FLAGS[args.cpu]}",
                  "-DCMAKE_REQUIRE_FIND_PACKAGE_SDL2=ON"]
     make = ["cmake", "--build", build, "-j", args.jobs, "--target"]
-    cache = build / "CMakeCache.txt"
-    if cache.exists() and f"CMAKE_HOME_DIRECTORY:INTERNAL={src.as_posix()}\n" not in cache.read_text():
-        shutil.rmtree(build)  # configured for another source directory
+    forget_old_places(build, src)
     if args.reuse:
         if not any(generated.glob("unit_*.cpp")):
             raise SystemExit("Build the default runner first; it translates the game")
@@ -89,8 +107,6 @@ def main():
         run(*make, "ps2run")
         finish(build, src, compiler)
         return
-    if cache.exists() and not (build / "build.ninja").exists():
-        cache.unlink()  # left by a failed compiler check
     if not (build / "build.ninja").exists():
         run(*configure, "-DPS2_GENERATED=")
     run(*make, "eerecomp")

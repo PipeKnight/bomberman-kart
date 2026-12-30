@@ -23,9 +23,14 @@ From my The Fast and the Furious port ([GameFolder.cs](../packaging/GameFolder.c
 - **Less space:** a whole setup on Linux with the real disc left 39 MB of the build. A second start cleaned nothing more. With no vector program prepared, a drive compiled its programs again and gave
   10 of 10 pictures as before. An installation of 1.0.2 made by the Windows program shrank from 1,323 to 439 MB; measured on Linux, on its files.
 - **An update deletes former builds,** also one whose setup broke off. A deleted plain copy of a raw disc image is made again without a new build.
-- **Choice of the folder:** the program compiles and starts under Wine. `tests/windows_folder.py` tests the choice and the move on GitHub's Windows, without game data.
+- **A build that was broken off goes on** where it stopped, also when CMake runs from another place by now. On Windows that is so in every folder with square brackets in its path. From my Rumble
+  Racing port (559d0dd), which proved it on Linux, under Wine and on GitHub's Windows; not yet tried with this game.
+- **On GitHub's Windows,** without game data: the choice of the folder, the move, the clean-up of the real build tools, and their new download ([windows_folder.py](../tests/windows_folder.py),
+  [windows_first_setup.py](../tests/windows_first_setup.py)).
+- **The finished Windows program with the real disc,** under Wine, in a folder `New place [2] Ł И`: the setup beside the program and the clean-up left 439 MB, and the second start only looked. Moved to another
+  drive and back, with a memory card, keys and a quick save, every file was the same. The game started in both places without a new setup and found the card. The program accepts this disc and refuses another game's.
 
-Still to come: that test's result, and the finished Windows program with the real disc: setup, clean-up and the move of a finished game.
+Not tried: a real Windows PC with the disc, the window for the choice with the finished program, and an update from 1.0.2 with it.
 
 ## 2026-12-30 · Letters in the folder's name stopped the setup on Windows
 
