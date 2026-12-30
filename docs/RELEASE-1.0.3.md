@@ -6,6 +6,10 @@
 
 - **16:9:** one line in the F1 menu does it all, also while you drive, and the game remembers it. The game's own option Screen: Wide is not needed any more. It only decides how two players share the screen: one above the other, or side by side. Memory cards and quick saves work in both formats, older ones too.
 - **What stays 4:3:** the company's film at the start and the classic Bomberman mode, with black at the sides. The title, Kart World and the choice of the language are drawings made for 4:3. Their edges go on mirrored and dark.
+- **Windows: the first start asks where the files go.** Until now the build tools and the compiled game went to drive C without asking. I'm sorry about that. A small window now shows how much space is free and suggests a folder beside the program. Everything of the game is in that one folder, so deleting it removes the game. Only a small text file in `%LOCALAPPDATA%` notes where the folder is.
+- **Windows: an existing installation can move,** to another drive for example. Hold Shift while you start the program, or start it with `--move`. Memory card, keys, quick saves and logs are copied and compared first, and only then the old folder is deleted. Without that everything stays where it is. `--where` lists where everything is.
+- **The game takes less space.** After the setup, whatever only the setup needed is deleted. On Windows about 0.5 GB remain instead of 1.3 GB. On Linux and macOS the compiled game shrinks, and the build tools stay.
+- **What that costs on Windows:** if the game has to be compiled again, after an update or because its files were damaged, the program says so first and downloads about 115 MB of build tools again. That needs the internet.
 - **A disc image that was cut short,** by a full drive or a broken copy, is refused at once and says how much of it is there. Before, the setup or the game stopped somewhere in the middle.
 
 **After the update the first start sets the game up once more,** which takes as long as the first time. Keep the disc image at hand. Your memory card, keys, settings and quick saves stay.
@@ -16,7 +20,7 @@ The port needs your own **European PS2 disc image of Bomberman Kart (ボンバ�
 
 ### Start here
 
-- **Windows x64:** [Download the portable EXE](https://github.com/PipeKnight/bomberman-kart/releases/download/v1.0.3/BombermanKart-Windows-x64.exe), run it and select the disc image. The [Easy Setup ZIP](https://github.com/PipeKnight/bomberman-kart/releases/download/v1.0.3/BombermanKart-Easy-Setup-Windows-x64.zip) contains that same EXE and the RecompLauncher profile.
+- **Windows x64:** [Download the portable EXE](https://github.com/PipeKnight/bomberman-kart/releases/download/v1.0.3/BombermanKart-Windows-x64.exe), run it, select the disc image and choose a folder for the game's files. The setup needs 2.5 GB free. The [Easy Setup ZIP](https://github.com/PipeKnight/bomberman-kart/releases/download/v1.0.3/BombermanKart-Easy-Setup-Windows-x64.zip) contains that same EXE and the RecompLauncher profile.
 - **Linux x64:** run the [AppImage](https://github.com/PipeKnight/bomberman-kart/releases/download/v1.0.3/BombermanKart-Linux-x64.AppImage), or extract the [tarball](https://github.com/PipeKnight/bomberman-kart/releases/download/v1.0.3/BombermanKart-Linux-x64.tar.gz) and run `BombermanKart/AppRun`.
 - **Apple Silicon, macOS 15+:** open the [DMG](https://github.com/PipeKnight/bomberman-kart/releases/download/v1.0.3/BombermanKart-macOS-arm64.dmg) and copy BombermanKart to Applications. The [ZIP](https://github.com/PipeKnight/bomberman-kart/releases/download/v1.0.3/BombermanKart-macOS-arm64.zip) contains the same app and the RecompLauncher profile. The app is ad-hoc signed.
 

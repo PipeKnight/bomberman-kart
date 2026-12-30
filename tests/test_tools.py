@@ -18,10 +18,11 @@ import zipfile
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
 import desktop
 import disc
 import rates
+import tidy
 import wide
 
 
@@ -44,6 +45,11 @@ def sectors(serial=b"SLES_513.02", elf=b"\x7fELF" + bytes(100), gap=0, more=0):
     struct.pack_into("<I", volume, 80, 20 + gap + size + more)
     volume[156:156 + 34] = record(b"\0", 18, len(folder) if gap else 2048, 2)
     return [*[bytes(2048)] * 16, bytes(volume), bytes(2048), folder.ljust(2048, b"\0"), *[bytes(2048)] * gap, cnf.ljust(2048, b"\0"), *(elf[i:i + 2048].ljust(2048, b"\0") for i in range(0, len(elf), 2048)), *[bytes(2048)] * more]
+
+
+def made_up_disc(path):
+    path.write_bytes(b"".join(sectors()))
+    return path
 
 
 class Discs(unittest.TestCase):
@@ -306,6 +312,133 @@ class Player(unittest.TestCase):
             with launcher_zip.open_zip(program) as archive:
                 self.assertEqual(archive.namelist(), ["VERSION", "runtime.zip"])
                 self.assertEqual(archive.read("runtime.zip"), inner.getvalue())
+
+    def test_the_builds_own_files_go_only_if_the_game_runs_without_them(self):
+        with tempfile.TemporaryDirectory() as temp:
+            slot, revision = Path(temp), "0123456789abcdef"
+            built = [slot / n for n in ("generated/a.cpp", "src/runtime/a.cpp", "src-0123456789ab/a.cpp", "build/CMakeFiles/a.o", "build/libps2game.a", "build/.ninja_deps")]
+            stay = [slot / n for n in (desktop.RUNNER, "build/SDL2.dll", "build/shaders-dx12/a.bin", "build/mine.cpp", "src-ffff/mine.txt", "vu/a.dll", "game/SLES_513.02")]
+            for file in (*built, *stay):
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text(file.name)
+
+            def cut():
+                raise KeyboardInterrupt  # ended by force in the middle
+
+            def full():
+                raise OSError("no space")
+            for runs, after in ((lambda: False, built), (full, built), (cut, []), (lambda: not any(f.exists() for f in built), [])):
+                with contextlib.suppress(KeyboardInterrupt):
+                    self.assertEqual(tidy.build_files(slot, revision, runs), not after)
+                self.assertEqual([f for f in built if f.exists()], after)
+                self.assertEqual([f for f in stay if not f.exists() or f.read_text() != f.name], [])
+            self.assertFalse((slot / "spare").exists() or (slot / "spent").exists())
+
+    def test_only_downloaded_parts_of_the_tools_go(self):
+        lines = [line.split("\t") for line in tidy.LIST.read_text().splitlines()]
+        names = [line[1] for line in lines if line[0] == "part"]
+        self.assertTrue({"cmake", "ninja", "llvm-mingw/bin/clangd.exe", "llvm-mingw/i686-w64-mingw32"} <= set(names))
+        for needed in ("clang++.exe", "clang-23.exe", "ld.lld.exe", "libLLVM-23.dll", "libclang-cpp.dll", "x86_64-w64-mingw32-clang++.exe"):
+            self.assertNotIn("llvm-mingw/bin/" + needed, names)
+        self.assertFalse([n for n in names if "x86_64" in n or "*" in n or ".." in n or n.startswith("/")])
+
+        def tree(root):
+            files = {"llvm-mingw/bin/clang++.exe": "keep", "llvm-mingw/bin/clangd.exe": "tool", "llvm-mingw/bin/mine.exe": "keep", "llvm-mingw/python/a.py": "tool", "cmake/bin/cmake.exe": "tool",
+                     "cmake/share/a.txt": "tool", "ninja/ninja.exe": "tool", "python/python.exe": "keep"}
+            for name, text in files.items():
+                (root / "portable" / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / "portable" / name).write_text(text)
+            for name in ("llvm-mingw", "cmake", "ninja"):
+                (root / "portable" / name / ".installed").write_text(name[0] * 64 + "\r\n")
+            (root / "downloads").mkdir()
+            (root / "downloads/a.zip").write_text("tool")
+            return files
+        with tempfile.TemporaryDirectory() as temp:
+            made = Path(temp) / "list.txt"
+            made.write_text("\n".join(["tool\tllvm-mingw\t" + "l" * 64, "part\tllvm-mingw/bin/clangd.exe\t4", "part\tllvm-mingw/python\t1\t" + tidy.listing([("a.py", 4)]),
+                                       "tool\tcmake\t" + "c" * 64, "part\tcmake\t2\t" + tidy.listing([("bin/cmake.exe", 4), ("share/a.txt", 4)]),
+                                       "tool\tninja\t" + "n" * 64, "part\tninja\t1\t" + tidy.listing([("ninja.exe", 4)]), "download\ta.zip\t4"]) + "\n")
+
+            def go(name, change):
+                root = Path(temp) / name
+                files = tree(root)
+                change(root)
+                with mock.patch.object(tidy, "LIST", made):
+                    tidy.tools(root / "portable", root / "downloads")
+                self.assertFalse((root / "portable/.tidy").exists())
+                self.assertEqual([n for n, t in files.items() if t == "keep" and not (root / "portable" / n).exists()], [])
+                return root, {n for n, t in files.items() if t == "tool" and (root / "portable" / n).exists()}
+            root, left = go("plain", lambda root: None)
+            self.assertEqual(left, set())
+            self.assertTrue((root / "portable/tidied.txt").is_file() and not (root / "downloads").exists())
+            # one file of the player in a folder keeps the folder; another version of a tool is left alone; so is a download of another size
+            root, left = go("mine", lambda root: ((root / "portable/cmake/share/mine.txt").write_text("x"), (root / "portable/llvm-mingw/python/mine.py").write_text("x"),
+                                                  (root / "portable/ninja/.installed").write_text("other"), (root / "downloads/a.zip").write_text("longer")))
+            self.assertEqual(left, {"llvm-mingw/python/a.py", "cmake/bin/cmake.exe", "cmake/share/a.txt", "ninja/ninja.exe"})
+            self.assertTrue((root / "downloads/a.zip").exists() and (root / "portable/cmake/share/mine.txt").exists() and not (root / "portable/tidied.txt").exists())
+
+    def test_the_made_up_program_of_the_windows_test_has_names_like_the_real_one(self):
+        import symbols
+        from check_package import fixture
+        from windows_first_setup import named
+        with tempfile.TemporaryDirectory() as temp:
+            symbols.functions(named(fixture()), Path(temp) / "entries.txt")
+            self.assertEqual((Path(temp) / "entries.txt").read_text(), "0x00100000\n")
+
+    def test_a_finished_build_moves_with_its_compiler(self):
+        said = "clang version {}\nTarget: x86_64-w64-windows-gnu\nInstalledDir: {}/bin\nConfiguration file: {}/bin/x86_64-w64-windows-gnu.cfg\n"
+
+        def slot(number, folder):
+            with mock.patch.object(desktop.shutil, "which", return_value=folder + "/bin/clang++"), \
+                    mock.patch.object(desktop.subprocess, "check_output", return_value=said.format(number, folder, folder).replace("\n", "\r\n").encode()):
+                return desktop.slot_for(Path("base"), b"made up")[0]
+        self.assertEqual(slot("23.1.1", "C:/old place"), slot("23.1.1", "D:/new place"))
+        self.assertNotEqual(slot("23.1.1", "C:/old place"), slot("23.1.2", "C:/old place"))
+
+    def test_a_finished_setup_is_cleaned_once_and_asks_for_the_tools_only_to_compile(self):
+        """setup() with a made-up build: ready at once, cleaned once, a deleted copy of a raw image made again, and only a changed game needs the tools."""
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said:
+            temp = Path(temp).resolve()
+            (temp / "disc.bin").write_bytes(b"".join(bytes(24) + data + bytes(280) for data in sectors()))
+            slot = temp / "setup/slot"
+            (slot / "build").mkdir(parents=True)
+            (slot / desktop.RUNNER).write_text("game")
+            (slot / "build/build.ninja").write_text("old")
+            (slot / "ready.json").write_text(json.dumps({desktop.RUNNER: desktop.digest(slot / desktop.RUNNER)}))
+            args = argparse.Namespace(disc=temp / "disc.bin", data_dir=temp, setup_dir=temp / "setup", direct=False, jobs=1, cpu="auto", api="software")
+            with mock.patch.object(desktop, "slot_for", lambda *a: (slot, sys.executable)), mock.patch.object(desktop.linux_tools, "use", lambda *a: None), mock.patch.object(desktop, "starts", return_value=True) as starts, \
+                    mock.patch.dict(os.environ, {desktop.TOOLS: "tidied"}):
+                image = desktop.setup(args)[2]
+                self.assertEqual(image.read_bytes(), b"".join(sectors()))
+                self.assertFalse((slot / "build/build.ninja").exists())
+                desktop.setup(args)
+                self.assertEqual(starts.call_count, 1)
+                image.unlink()
+                args.direct = True
+                self.assertRaisesRegex(RuntimeError, "run --prepare", desktop.setup, args)
+                args.direct = False
+                desktop.setup(args)
+                self.assertTrue(image.is_file())
+                (slot / desktop.RUNNER).write_text("changed")
+                self.assertRaises(desktop.ToolsGone, desktop.setup, args)
+                (temp / "logs").mkdir(exist_ok=True)
+                with self.assertRaises(desktop.ToolsGone), desktop.Log(temp / "logs/setup-1.log"):
+                    desktop.setup(args)
+                self.assertFalse((temp / "logs/setup-1.log").exists())
+            self.assertEqual(said.getvalue().count("Deleting what only the setup needed"), 1)
+
+    def test_a_finished_setup_deletes_former_builds_and_those_that_broke_off(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            slot, former, broken, others = base / ("0" * 20), base / ("a" * 20), base / ("b" * 20), (base / "downloads", base / "my own folder", base / ("c" * 19))
+            for folder in (slot, former, broken, *others):
+                (folder / "build").mkdir(parents=True)
+                (folder / "build/file").write_text("x")
+            (former / "ready.json").write_text("{}")
+            (base / ("d" * 20)).write_text("a file")
+            desktop.delete_others(base, slot)
+            self.assertEqual({f.name for f in base.iterdir()}, {slot.name, *(o.name for o in others), "d" * 20})
+            self.assertTrue((slot / "build/file").is_file())
 
     def test_little_memory_means_fewer_compile_jobs(self):
         real = desktop.available_memory, desktop.os.cpu_count

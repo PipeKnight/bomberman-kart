@@ -37,12 +37,19 @@ Graphics 4400) and older have neither. There the processor draws the picture fro
 | Linux x64 | `BombermanKart-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+ and curl; the first start downloads the build tools if the system lacks them |
 | macOS 15 or later, Apple Silicon | `BombermanKart-macOS-arm64.dmg`, or the `.zip` for RecompLauncher | Python 3.10+, Clang, CMake, Ninja, SDL2, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
 
-Start it and choose your disc image. The first start builds the game, which took 6 to 14 minutes in most of my tests, 26 on a busy server, and needs about 750 MB, on Windows about 2 GB.
+Start it and choose your disc image. The first start builds the game, which took 6 to 14 minutes in most of my tests, 26 on a busy server, and needs about 750 MB, on Windows 2.5 GB.
+What only the setup needed is deleted afterwards: about 0.5 GB stay on Windows, and 40 MB plus the build tools on Linux.
 A Linux system without Clang, CMake, Ninja and the SDL2 development files, such as SteamOS, downloads 320 MB of build tools into the
 data folder. They take 1.5 GB there and change nothing in the system. Later starts go straight to the game. If something fails, the newest
-file in the folder `logs` says why. Memory card, keys, quick saves and logs are kept in the data folder:
-`%LOCALAPPDATA%\BombermanKartRecomp`, `~/.local/share/BombermanKartRecomp` or
-`~/Library/Application Support/BombermanKartRecomp`.
+file in the folder `logs` says why.
+
+**The data folder** holds everything of the game: memory card, keys, quick saves, logs, the build tools and the compiled game. Deleting it removes the game.
+
+- **Windows, from 1.0.3 on:** the first start asks for the folder, shows the free space of the drive and suggests `BombermanKartRecomp` beside the program. If you have played an older
+  version, its folder stays in use: `%LOCALAPPDATA%\BombermanKartRecomp`. To move it, hold Shift while you start the program, or start it with `--move`. A small file `BombermanKartRecomp.txt`
+  in `%LOCALAPPDATA%` only notes the folder, so that a newer program finds it. `--where` lists where everything is.
+- **Linux:** `~/.local/share/BombermanKartRecomp`. **macOS:** `~/Library/Application Support/BombermanKartRecomp`. There `BOMBERMAN_KART_DATA` or `--data-dir` names another folder.
+- **RecompLauncher** chooses the folder itself.
 
 - **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, multitap, pictures a second, quit. A short note at the start says so.
 - **60 pictures a second:** off at first. The European game shows 50, and everything on the course is 17 % slower than the karts were made for. Choose 60 in that menu

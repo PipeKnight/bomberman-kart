@@ -26,8 +26,8 @@ NAME = "BombermanKart"
 APP_ID = "io.github.PipeKnight.BombermanKart"
 PROFILE = ROOT / "recomplauncher.json"
 PACKAGING = ROOT / "packaging"
-TOOLS = ("backend", "build", "desktop", "disc", "linux_tools", "rates", "symbols", "together", "wide")
-LISTS = ("tools/linux-sdk.explicit", *(f"third_party/gamecontrollerdb/{name}" for name in ("gamecontrollerdb.txt", "LICENSE", "COMMIT")))
+TOOLS = ("backend", "build", "desktop", "disc", "linux_tools", "rates", "symbols", "tidy", "together", "wide")
+LISTS = ("tools/linux-sdk.explicit", "tools/windows-tools.txt", *(f"third_party/gamecontrollerdb/{name}" for name in ("gamecontrollerdb.txt", "LICENSE", "COMMIT")))
 
 
 def text(path):
@@ -47,6 +47,8 @@ def portable_installer(source):
     script = (source / "scripts/portable.ps1").read_text(encoding="utf-8-sig")
     script = script[script.index("param("):]
     script = script.replace("$repo = Split-Path -Parent $PSScriptRoot", "$repo = Split-Path -Parent $Dir")
+    # -Play: only what a finished game needs; tools/tidy.py deletes the rest after the setup
+    script = script.replace("param(\n", "param(\n    [switch]$Play,\n", 1)
     script = script[:script.index("    @{ Name = 'mingit'")].rstrip().removesuffix(",") + "\n" + script[script.index(")\n# Space to have free"):]
     script = script[:script.index("    if ($tool.Name -eq 'mingit')")] + script[script.index("    Set-Content -LiteralPath (Marker $tool)"):]
     script = script[:script.index("function Write-EnvFiles")] + script[script.index("function Show-Version"):]
@@ -70,6 +72,18 @@ def portable_installer(source):
 
 function Marker(""", 1)
     if script.count("Show-Progress $tool") != 2 or "@app" in script:
+        raise RuntimeError("The runtime's tool installer has changed")
+    script = script.replace("\n# Space to have free", "\nif ($Play) { $tools = @($tools | Where-Object { 'llvm-mingw', 'python' -contains $_.Name }) }\n# Space to have free", 1)
+    # an update brings back CMake and Ninja only and compiles the game anew, which takes less than a first setup
+    script = script.replace("            if ($free -lt $neededBytes) {", "            if (-not ($todo | Where-Object { $_.Name -eq 'llvm-mingw' })) { $neededBytes = 1GB }\n"
+                            "            if ($free -lt $neededBytes) {", 1)
+    for name in ("cmake", "ninja"):
+        script = script.replace(f"    Show-Version '{name}'", f"    if (-not $Play) {{ Show-Version '{name}'", 1)
+    script = "\n".join(line + " }" if line.startswith("    if (-not $Play) { Show-Version") else line for line in script.splitlines())
+    pinned = [line.split("\t")[2] for line in (ROOT / "tools/windows-tools.txt").read_text().splitlines() if line.startswith("tool\t")]
+    if len(pinned) != 3 or not all(digest in script for digest in pinned):
+        raise RuntimeError("The runtime installs other tools than tools/windows-tools.txt lists; make it anew with tools/tidy.py")
+    if script.count("$Play") != 4 or script.count("$neededBytes = 1GB") != 1:
         raise RuntimeError("The runtime's tool installer has changed")
     if "bypass" in script.lower() or script.count("    @{ Name = '") != 4:
         raise RuntimeError("The runtime's tool installer has changed")
@@ -157,9 +171,10 @@ def windows(stage, app, output):
                 archive.write(file, file.relative_to(app / "support"))
     compiler = Path(os.environ["SystemRoot"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
     program = output / f"{NAME}-Windows-x64.exe"
-    (stage / "Launcher.cs").write_bytes(stamped("Launcher.cs"))
-    run(compiler, "/nologo", "/target:exe", "/platform:x64", "/optimize+", "/r:System.Windows.Forms.dll", "/r:System.IO.Compression.dll",
-        "/r:System.IO.Compression.FileSystem.dll", f"/win32icon:{PACKAGING / 'icon.ico'}", f"/resource:{payload},Support", f"/out:{program}", stage / "Launcher.cs")
+    for name in ("Launcher.cs", "GameFolder.cs"):
+        (stage / name).write_bytes(stamped(name))
+    run(compiler, "/nologo", "/target:exe", "/platform:x64", "/optimize+", "/r:System.Windows.Forms.dll", "/r:System.Drawing.dll", "/r:System.IO.Compression.dll",
+        "/r:System.IO.Compression.FileSystem.dll", f"/win32icon:{PACKAGING / 'icon.ico'}", f"/resource:{payload},Support", f"/out:{program}", stage / "Launcher.cs", stage / "GameFolder.cs")
     bundle = output / f"{NAME}-Easy-Setup-Windows-x64.zip"
     with zipfile.ZipFile(bundle, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         archive.write(program, program.name)

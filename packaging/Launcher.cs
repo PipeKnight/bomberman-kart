@@ -1,5 +1,5 @@
 // The Windows entry point: unpacks the support files, installs the pinned build tools on first use and starts tools/desktop.py.
-// Adapted from my Tourist Trophy port.
+// Adapted from my Tourist Trophy port. GameFolder.cs decides where the files go when nobody says it with --data-dir.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -25,10 +25,7 @@ using System.Windows.Forms;
 [assembly: AssemblyInformationalVersion("@VERSION@")]
 
 class Launcher {
-    const string Title = "Bomberman Kart Recomp";
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
-    static extern uint GetShortPathName(string path, StringBuilder result, uint size);
+    const string Title = "Bomberman Kart Recomp", Files = "BombermanKartRecomp";
 
     [DllImport("kernel32.dll")]
     static extern uint GetConsoleProcessList(uint[] list, uint size);
@@ -83,24 +80,19 @@ class Launcher {
         return "This file is not a PlayStation 2 disc image (.iso, or .bin with raw sectors).";
     }
 
-    // CMake reads its own folder as a pattern, so square brackets in the path break it.
+    // CMake looks for its list of compilers with a pattern below its own folder, and square brackets mean something else there. The short name of the
+    // folder does not help, because CMake looks up the long one. Found by my Racing Battle and Rumble Racing ports.
     static string CMakeBin(string portable, string tmp) {
-        string root = Path.Combine(portable, "cmake");
+        string root = Path.Combine(portable, "cmake"), copy = Path.Combine(tmp, "cmake");
         if (root.Contains("[")) {
-            var alias = new StringBuilder(32768);
-            uint length = GetShortPathName(root, alias, (uint)alias.Capacity);
-            if (length > 0 && length < alias.Capacity && !alias.ToString().Contains("[")) {
-                root = alias.ToString();
-            } else {
-                string copy = Path.Combine(tmp, "cmake");
-                if (copy.Contains("[")) throw new IOException("CMake needs a TEMP folder without square brackets.");
-                foreach (string file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)) {
-                    string target = Path.Combine(copy, file.Substring(root.Length + 1));
-                    Directory.CreateDirectory(Path.GetDirectoryName(target));
-                    File.Copy(file, target);
-                }
-                root = copy;
+            if (copy.Contains("[")) throw new IOException("CMake needs a temporary folder without square brackets.");
+            foreach (string file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)) {
+                string name = file.Substring(root.Length + 1), target = Path.Combine(copy, name);
+                if (Regex.IsMatch(name, @"^(doc|man)\\|\\Help\\") || File.Exists(target)) continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(target));
+                File.Copy(file, target);
             }
+            root = copy;
         }
         return Path.Combine(root, "bin");
     }
@@ -126,7 +118,7 @@ class Launcher {
         }
     }
 
-    static int InstallTools(string powershell, string tmp, string portable) {
+    static int InstallTools(string powershell, string tmp, string portable, bool play) {
         string key;
         using (var hash = SHA256.Create())
             key = BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(Path.GetFullPath(portable).ToUpperInvariant())));
@@ -136,8 +128,10 @@ class Launcher {
                 if (!gate.WaitOne(TimeSpan.FromMinutes(30))) throw new TimeoutException("Another tool installation is still running.");
             } catch (AbandonedMutexException) {}
             try {
-                return Run(powershell, new List<string> {"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "RemoteSigned",
-                    "-File", Path.Combine(tmp, "portable.ps1"), "-Dir", portable});
+                var options = new List<string> {"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "RemoteSigned",
+                    "-File", Path.Combine(tmp, "portable.ps1"), "-Dir", portable};
+                if (play) options.Add("-Play");
+                return Run(powershell, options);
             } finally {
                 gate.ReleaseMutex();
             }
@@ -160,6 +154,8 @@ class Launcher {
         if (args.Contains("--help") || args.Contains("-h")) {
             Console.WriteLine(Title + " --disc IMAGE [--inspect-disc | --prepare | --direct]");
             Console.WriteLine("  IMAGE is your own Bomberman Kart disc (Europe, SLES-51302): .iso, or .bin with raw sectors");
+            Console.WriteLine("  --move [DIR] moves the game's files to another folder; without DIR a window asks for it");
+            Console.WriteLine("  --where lists where the game's files are");
             Console.WriteLine("  [--data-dir DIR] [--setup-dir DIR] [--jobs N] [--cpu auto|avx2|sse4.1|sse2] [--frames N] [--no-card]");
             Console.WriteLine("  [--controls classic|racing-triggers|wheel] [--multitap on|off] [--hz 50|60]");
             Console.WriteLine("  [--fullscreen] [--size WIDTHxHEIGHT] [--widescreen] [--scale auto|1|2|3|4|low-spec] [--vsync on|off]");
@@ -172,13 +168,26 @@ class Launcher {
         bool quiet = args.Contains("--direct") && GetConsoleProcessList(new uint[2], 2) < 2;
         if (quiet) FreeConsole();
         EmptyInput();
-        string tmp = Path.Combine(Path.GetTempPath(), "bk-" + Guid.NewGuid().ToString("N"));
+        string plain = Path.Combine(Path.GetTempPath(), "bk-" + Guid.NewGuid().ToString("N")), tmp = plain;
+        IDisposable held = null;
         try {
+            var folder = new GameFolder(Title, Files, 2560L << 20, 512L << 20, "cache", "BombermanKart.ps2", "keys.ini", "disc.txt");
             string data = Option(args, "--data-dir");
-            data = data != null ? Path.GetFullPath(data) : Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BombermanKartRecomp");
-            string remembered = Path.Combine(data, "disc.txt");
+            bool told = data != null;  // RecompLauncher and whoever else says where; then nothing here changes
+            data = told ? Path.GetFullPath(data) : folder.Find(interactive);
+            if (args.Contains("--where")) {
+                string at = data ?? folder.Usual, temp = told ? Path.GetTempPath() : Path.Combine(at, @"cache\temp");
+                foreach (string line in new[] {"Everything|" + at, "Memory card|" + Path.Combine(at, "BombermanKart.ps2"), "Keys|" + Path.Combine(at, "keys.ini"),
+                    "Quick saves|" + Path.Combine(at, "states"), "Logs|" + Path.Combine(at, "logs"), "Build tools|" + Path.Combine(at, @"cache\portable"),
+                    "Compiled game|" + (Option(args, "--setup-dir") ?? Path.Combine(at, @"cache\setup")), "Temporary files|" + temp})
+                    Console.WriteLine(line.Split('|')[0].PadRight(17) + line.Split('|')[1]);
+                if (data == null) Console.WriteLine("Nothing is there yet. The first start asks for the folder.");
+                return 0;
+            }
+            if (args.Contains("--move") || (interactive && data != null && Control.ModifierKeys == Keys.Shift)) return Move(folder, data, Option(args, "--move"));
+            if (data == null && !interactive) data = folder.Usual;
             if (interactive) {  // the disc image of the last time, or ask
+                string remembered = data == null ? null : Path.Combine(data, "disc.txt");
                 string image = File.Exists(remembered) ? File.ReadAllText(remembered).Trim() : "";
                 if (!File.Exists(image)) {
                     using (var dialog = new OpenFileDialog()) {
@@ -202,42 +211,87 @@ class Launcher {
                 return 0;
             }
             if (interactive) {
+                if (data == null) {  // the first start: where do the files go?
+                    data = folder.Ask(null);
+                    if (data == null) return 0;
+                    folder.Remember(data);
+                }
                 Directory.CreateDirectory(data);
-                File.WriteAllText(remembered, disc);
+                File.WriteAllText(Path.Combine(data, "disc.txt"), disc);
+                File.WriteAllText(Path.Combine(data, "About this folder.txt"), About);
+            }
+            if (!told) {  // temporary files, those of the build tools and of the game included, stay in the one folder as well
+                Console.WriteLine("The game's files are in " + data);
+                if (interactive) Console.WriteLine("To move them, hold Shift while you start this program, or start it with --move.");
+                tmp = GameFolder.Temporary(data, out held);
+                Environment.SetEnvironmentVariable("TEMP", tmp);
+                Environment.SetEnvironmentVariable("TMP", tmp);
+                Environment.SetEnvironmentVariable("PSModuleAnalysisCachePath", Path.Combine(tmp, "modules"));
             }
             Directory.CreateDirectory(tmp);
             using (var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("Support"))
             using (var archive = new ZipArchive(resource)) archive.ExtractToDirectory(tmp);
             Environment.SetEnvironmentVariable("BOMBERMAN_KART_DATA", data);
             string portable = Path.Combine(data, "cache", "portable");
-            if (!args.Contains("--direct")) {
+            // After a finished setup tools/tidy.py deletes the tools that only a setup needs, and says so in this file.
+            string tidied = Path.Combine(portable, "tidied.txt");
+            bool direct = args.Contains("--direct"), play = File.Exists(tidied);
+            // UTF-8 for all that Python reads and prints. In the old code page of Windows some letters of a folder's name stop the setup.
+            args.InsertRange(0, new[] {"-I", "-X", "utf8", "-B", Path.Combine(tmp, @"tools\desktop.py")});
+        start:
+            if (!direct) {
                 string powershell = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
                 // Modules of PowerShell 7 do not load in Windows PowerShell.
                 Environment.SetEnvironmentVariable("PSModulePath", Path.Combine(Path.GetDirectoryName(powershell), "Modules"));
-                int status = InstallTools(powershell, tmp, portable);
+                int status = InstallTools(powershell, tmp, portable, play);
                 if (status != 0) throw new InvalidOperationException("The build tools could not be installed; see the messages above.");
+                if (!play && File.Exists(tidied)) File.Delete(tidied);  // only now: without a connection the version that is still finished can go on without CMake
             }
             string python = Path.Combine(portable, @"python\python.exe");
             if (!File.Exists(python)) throw new InvalidOperationException("The game is not prepared yet; run --prepare");
             var path = new List<string>();
-            if (!args.Contains("--direct")) path.Add(CMakeBin(portable, tmp));
+            if (!direct && !play) path.Add(CMakeBin(portable, tmp.Contains("[") ? plain : tmp));
             foreach (string sub in new[] {@"llvm-mingw\bin", "ninja", "python"}) path.Add(Path.Combine(portable, sub));
             path.Add(Environment.SystemDirectory);
             Environment.SetEnvironmentVariable("PATH", String.Join(";", path));
             Environment.SetEnvironmentVariable("CXX", "clang++");
-            // UTF-8 for all that Python reads and prints. In the old code page of Windows some letters of a folder's name stop the setup.
-            args.InsertRange(0, new[] {"-I", "-X", "utf8", "-B", Path.Combine(tmp, @"tools\desktop.py")});
+            Environment.SetEnvironmentVariable("BOMBERMAN_KART_TOOLS", play ? "tidied" : null);
             int code = Run(python, args, quiet);
+            if (code == 8 && play && !direct) {  // NEED_TOOLS in tools/desktop.py, after an update for example
+                const string again = "The game has to be compiled again, because of an update or because its files changed. That needs about 115 MB of build tools from the internet.";
+                Console.WriteLine(again);
+                Console.WriteLine("progress 0.01 Downloading about 115 MB of build tools");
+                if (interactive && MessageBox.Show(again + "\n\nMemory card, keys and quick saves stay as they are.", Title, MessageBoxButtons.OKCancel) != DialogResult.OK) return 0;
+                play = false;
+                goto start;
+            }
             if (code == 3 && interactive) MessageBox.Show("The game is already running. Close it before you start it again.", Title);
             else if (code != 0 && interactive) MessageBox.Show("Bomberman Kart stopped with an error. The console window and the logs folder in\n" +
                 data + "\nsay why.", Title);
             return code;
         } catch (Exception e) {
             Console.Error.WriteLine("Error: " + e.Message);
-            if (interactive) MessageBox.Show(e.Message, Title);
+            if (interactive || (args.Count == 1 && args[0] == "--move")) MessageBox.Show(e.Message, Title);
             return 1;
         } finally {
-            try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch (IOException) {} catch (UnauthorizedAccessException) {}
+            if (held != null) held.Dispose();
+            foreach (string made in new[] {tmp, plain})
+                try { if (Directory.Exists(made)) Directory.Delete(made, true); } catch (IOException) {} catch (UnauthorizedAccessException) {}
         }
+    }
+
+    const string About = Title + "\r\n\r\nEverything of the game is in this folder: memory card, keys, quick saves, logs, the build tools and the compiled game.\r\n" +
+        "To remove the game, delete this folder. " + Files + ".txt beside it, or in %LOCALAPPDATA%, only says where the folder is.\r\n" +
+        "To move it, hold Shift while you start the program, or start the program with --move.\r\n";
+
+    static int Move(GameFolder folder, string from, string to) {
+        if (from == null || !Directory.Exists(from)) throw new IOException("There are no files of the game to move yet.");
+        GameFolder.CheckNotRunning(from);
+        bool ask = to == null;
+        if (ask && (to = folder.Ask(from)) == null) return 0;
+        to = folder.Move(from, to, Console.WriteLine);
+        Console.WriteLine("The game's files are in " + to);
+        if (ask) MessageBox.Show("The game's files are now in\n" + to + (Directory.Exists(from) ? "\n\nSome files could not be deleted and are still in\n" + from : ""), Title);
+        return 0;
     }
 }
