@@ -28,8 +28,8 @@ were not all repeated with later ones.
 - [x] A whole race in Wide mode at 4x (graphics card, no window)
 - [x] 16:9 from the F1 menu while driving, kept for the next start, with quick saves of the other format and of older versions (window, software renderer)
 - [x] 16:9 with two players, one view above the other and side by side (software, headless)
-- [x] 16:9 on a graphics card (NVIDIA with Vulkan, window, 1x)
-- [ ] 16:9 at 2x and above, and on a real screen
+- [x] 16:9 on a graphics card (NVIDIA with Vulkan, window, 1x and 2x)
+- [ ] 16:9 at 3x and 4x, and on a real screen
 - [x] Time Attack race with name entry
 - [x] Classic Bomberman match to its result; each of two pads moves its own bomber (software, headless)
 - [x] Classic Single Battle with four pads through a multitap (software, headless)

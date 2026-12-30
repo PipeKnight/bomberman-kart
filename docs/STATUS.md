@@ -13,8 +13,9 @@ runner draws what the main processor draws flat a quarter narrower ([flat-shapes
 - **Two players:** a Battle Race and Burst Football, one view above the other, and the same race side by side. For that I
   set the value of the game's option Screen: Wide in memory; I did not choose it in the menu. Both players drove the same way in all four runs of the race. The mark above the other player's kart shows for a few seconds after the kart comes into view, at 4:3 too. At 16:9 a kart can come into view earlier, and then its mark goes earlier.
 - **On an NVIDIA card** with Vulkan, at 1x, in a window: the change of the format while driving, four players, a menu, the quick saves from above, and the classic mode, which stays 4:3 with black sides.
+- **At 2x** on the same card: a race, a menu and the title keep their shape. Small writing in the menus is sharper than at 1x, but just as uneven.
 
-Not seen yet: 16:9 on a graphics card at 2x and above.
+Not seen yet: 16:9 at 3x and 4x, and with Direct3D 12 or Metal.
 
 ## 2026-12-30 · Choice of the folder and less space, for the next version
 
