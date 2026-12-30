@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import desktop
 import disc
 import rates
+import wide
 
 
 def record(name, lba, size, flags=0):
@@ -32,15 +33,17 @@ def record(name, lba, size, flags=0):
     return bytes(data)
 
 
-def sectors(serial=b"SLES_513.02", elf=b"\x7fELF" + bytes(100), gap=0):
-    """gap: sectors in front of SYSTEM.CNF. Its directory then gives its size in bytes, not in whole sectors, as some discs do."""
+def sectors(serial=b"SLES_513.02", elf=b"\x7fELF" + bytes(100), gap=0, more=0):
+    """more: sectors of a file behind the program. gap: sectors in front of SYSTEM.CNF. Its directory then gives its size in bytes, not in whole sectors, as some discs do."""
     cnf = b"BOOT2 = cdrom0:\\" + serial + b";1\r\nVER = 1.01\r\nVMODE = PAL\r\n"
     volume = bytearray(2048)
     volume[:6] = b"\x01CD001"
     folder = record(b"\0", 18, 2048, 2) + record(b"\1", 18, 2048, 2) + record(b"SYSTEM.CNF;1", 19 + gap, len(cnf)) + record(serial + b";1", 20 + gap, len(elf))
-    struct.pack_into("<I", volume, 80, 21 + gap)
+    size = (len(elf) + 2047) // 2048
+    folder += record(b"DATA.BIN;1", 20 + gap + size, more * 2048) if more else b""
+    struct.pack_into("<I", volume, 80, 20 + gap + size + more)
     volume[156:156 + 34] = record(b"\0", 18, len(folder) if gap else 2048, 2)
-    return [*[bytes(2048)] * 16, bytes(volume), bytes(2048), folder.ljust(2048, b"\0"), *[bytes(2048)] * gap, *(d.ljust(2048, b"\0") for d in (cnf, elf))]
+    return [*[bytes(2048)] * 16, bytes(volume), bytes(2048), folder.ljust(2048, b"\0"), *[bytes(2048)] * gap, cnf.ljust(2048, b"\0"), *(elf[i:i + 2048].ljust(2048, b"\0") for i in range(0, len(elf), 2048)), *[bytes(2048)] * more]
 
 
 class Discs(unittest.TestCase):
@@ -76,6 +79,15 @@ class Discs(unittest.TestCase):
         other.file.close()
         with self.assertRaisesRegex(ValueError, "neither an .iso nor a raw .bin"):
             disc.Disc(self.image("empty.iso", [bytes(2048)] * 20))
+        for before, after in ((0, 0), (24, 280)):  # the program is there, a file behind it is not; the empty end of a disc may be missing
+            whole = sectors(more=5)
+            source = disc.Disc(self.image("cut.iso", whole[:-1], before, after))
+            with self.assertRaisesRegex(ValueError, "cut short"):
+                disc.identify(source)
+            source.file.close()
+            source = disc.Disc(self.image("whole.iso", whole, before, after))
+            self.assertEqual(disc.identify(source)[0], "SLES-51302")
+            source.file.close()
         short = disc.Disc(self.image("short.iso", sectors()[:20]))
         with self.assertRaisesRegex(ValueError, "truncated"):
             disc.identify(short)
@@ -154,7 +166,7 @@ class Rates(unittest.TestCase):
         for at, name in rates.CONSTANTS:
             value = rates.VALUES[name]
             words[at], words[at + 4] = 0x3C020000 | value >> 16, 0x34420000 | value & 0xFFFF
-        for at, (old, _) in rates.rewritten().items():
+        for at, (old, _) in {**rates.rewritten(), **wide.places()}.items():
             words.update({at + 4 * i: w or 0 for i, w in enumerate(old)})
         code = bytearray(max(words) + 4 - 0x100000)
         for at, w in words.items():
@@ -180,6 +192,26 @@ class Rates(unittest.TestCase):
         self.assertLess(max(a for a, _, _ in lines), 0x100000)
         self.assertEqual(lines[0][1], rates.VALUES["step"])
 
+    def test_every_projection_takes_the_picture_format(self):
+        new = rates.edited(self.program())
+        word = lambda at: struct.unpack_from("<I", new, 0x100 + at - 0x100000)[0]  # noqa: E731
+        code = wide.routine()
+        self.assertLessEqual(4 * len(code), 0x1F59EC - wide.ROUTINE)  # the function it replaces
+        self.assertEqual([word(wide.ROUTINE + 4 * i) for i in range(len(code))], code)
+        self.assertEqual({word(at) for at in (0x120038, 0x20338C)}, {0x0C000000 | wide.ROUTINE >> 2})
+        self.assertEqual(code[-2], 0x08000000 | wide.DRAW >> 2)  # and goes on where the calls went
+        marks = wide.marks()  # of the rivals behind: up to the place where the old limits end
+        self.assertEqual(0x167E34 + 4 * (len(marks) - 1) + 4 * marks[-2] - 4 * 0x10000000, 0x167EEC)
+        self.assertLess(0x167E34 + 4 * len(marks), 0x167EEC)
+        for i, w in [*enumerate(code), *enumerate(marks[:-2])]:
+            if w >> 26 in (4, 5):  # their branches stay inside and do not end in a delay slot
+                goal = i + 1 + ((w & 0xFFFF) ^ 0x8000) - 0x8000
+                self.assertTrue(0 <= goal < len(code) and (code[goal - 1] >> 26 not in (2, 3, 4, 5) or marks[i] == w))
+        places = [[int(x, 16) for x in line.split()] for line in wide.table().splitlines()]
+        self.assertEqual([(p, a, n) for p, a, n, _ in places], [(3, wide.FACTOR, 4), (4, wide.FACTOR, 4)])
+        self.assertEqual([struct.unpack("<f", struct.pack("<I", v))[0] for *_, v in places], [1.0, 1.3333333730697632])
+        self.assertFalse({wide.FACTOR, wide.USED} & set(rates.PLACE.values()))
+
     def test_another_program_is_refused(self):
         damaged = bytearray(self.program())
         damaged[0x100 + rates.CONSTANTS[-1][0] - 0x100000] ^= 1
@@ -197,7 +229,7 @@ class Rates(unittest.TestCase):
                     program.write_bytes(data)
                     self.assertEqual(rates.prepare(program, target), fits)
                     self.assertEqual(target.read_bytes() == data, not fits)
-                    self.assertEqual(rates.option(Path(temp)), ["--rates", str(Path(temp) / rates.FILE)] if fits else [])  # also none left from before
+                    self.assertEqual(rates.option(Path(temp)), ["--rates", str(Path(temp) / rates.FILE), "--patches", str(Path(temp) / wide.FILE), "--keep-flat"] if fits else [])  # also none left from before
                     self.assertEqual("no choice of 60" in said.getvalue(), not fits)
             with mock.patch.object(rates, "KNOWN", desktop.digest(program)), self.assertRaises(ValueError):  # the disc's own program has to fit
                 rates.prepare(program, target)

@@ -26,6 +26,8 @@ were not all repeated with later ones.
 - [x] Two-player battle race; each pad moves its own kart
 - [x] Wide mode in menus and at the race start (software, viewed at 16:9)
 - [x] A whole race in Wide mode at 4x (graphics card, no window)
+- [x] 16:9 from the F1 menu while driving, kept for the next start, with quick saves of the other format and of older versions (window, software renderer)
+- [ ] 16:9 with two players, and on a real screen
 - [x] Time Attack race with name entry
 - [x] Classic Bomberman match to its result; each of two pads moves its own bomber (software, headless)
 - [x] Classic Single Battle with four pads through a multitap (software, headless)

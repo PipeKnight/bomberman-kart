@@ -1,0 +1,437 @@
+Picture format in the quick menu (F1): 4:3 or 16:9, used at once
+
+By PipeKnight, after picture-format.patch of my Enthusia port (0d604de); there for a menu with other lines. The --patches file gets two more
+places: a line with place 3 is written at the start and after every picture while the picture is shown at 4:3, one with place 4 while it is
+shown at 16:9. A game whose view is widened by such values gives both sets, and only then the quick menu has the line "Picture format". The
+choice is kept in keys.ini (picture_format). A start with --widescreen shows 16:9 whatever keys.ini says; the menu can still change it for that
+run. A window that nobody has resized takes the new shape at the same height; that part comes from game-format.patch of my WRC 1 port.
+
+Test: ps2padtest checks the line in keys.ini and in the menu.
+
+diff --git a/host/keymap.cpp b/host/keymap.cpp
+--- a/host/keymap.cpp
++++ b/host/keymap.cpp
+@@ -167,6 +167,8 @@
+     return kWords[sharp >= 0 && sharp <= 2 ? sharp : 1];
+ }
+ 
++std::string with_format(const std::string &file_text, bool wide) { return with_line(file_text, "pictureformat", wide ? "picture_format = 16:9" : "picture_format = 4:3"); }
++
+ std::string with_multitap(const std::string &file_text, bool on) { return with_line(file_text, "multitap", on ? "multitap = on" : "multitap = off"); }
+ std::string with_hz(const std::string &file_text, int hz) { return with_line(file_text, "hz", hz == 60 ? "hz = 60" : "hz = 50"); }
+ std::string with_sharp_2d(const std::string &file_text, int sharp) { return with_line(file_text, "sharp2d", std::string("sharp_2d = ") + sharp_2d_word(sharp)); }
+@@ -352,6 +354,11 @@
+             else config.headroom_db = found;
+             continue;
+         }
++        if (name == "pictureformat") {
++            if (value == "4:3" || value == "16:9") config.wide = value == "16:9";
++            else bad("picture_format is 4:3 or 16:9, ignored");
++            continue;
++        }
+         if (name == "multitap") {
+             const std::string v = squash(value);
+             if (v == "on" || v == "1" || v == "yes") config.multitap = 1;
+@@ -481,6 +488,9 @@
+         "# A multitap in controller port 1: up to four controllers are players 1 to 4 in games that support it. Read at the start;\n"
+         "# the quick menu (F1) writes it here. PS2_MULTITAP (0, 1), when it is set, wins over this line.\n"
+         "# multitap = off\n"
++        "\n# The picture format, in games whose view can be widened: 4:3 (the default) or 16:9. The quick menu (F1) writes it here.\n"
++        "# Starting the game with --widescreen shows 16:9 whatever stands here.\n"
++        "# picture_format = 4:3\n"
+         "#\n"
+         "# Pictures a second: 50 as on the disc, or 60 for a European game that can do both. Read at the start; the quick menu (F1)\n"
+         "# writes it here. PS2_HZ (50, 60), when it is set, wins over this line.\n"
+diff --git a/host/keymap.hpp b/host/keymap.hpp
+--- a/host/keymap.hpp
++++ b/host/keymap.hpp
+@@ -49,6 +49,7 @@
+     int look = -1;             // the picture look (F2) written in keys.ini, -1 when the file has no 'look' line
+     int scale = 0;             // the inner resolution (1 to 4 times the console's) used at the next start, 0 when the file has no 'scale' line
+     int headroom_db = 0;
++    int wide = -1;             // the picture format: 0 4:3, 1 16:9, -1 when the file has no 'picture_format' line
+     int multitap = -1;         // a multitap in port 1 (players 1 to 4) at the next start: 0 no, 1 yes, -1 when the file has no line
+     int hz = 0;                // pictures a second (50 or 60) at the next start, for a game that can do both, 0 when the file has no line
+     int sharp_2d = -1;         // how upscaled 2D art is filtered (0 soft, 1 sharp, 2 sharpest) at the next start, -1 when the file has no line
+@@ -68,6 +69,7 @@
+ // the same for the 'sharp_2d' line (the quick menu's 2D art filter, used when the game starts the next time)
+ std::string with_headroom(const std::string &text, int db);
+ std::string with_sharp_2d(const std::string &file_text, int sharp);
++std::string with_format(const std::string &file_text, bool wide);  // the 'picture_format' line, used at once
+ std::string with_multitap(const std::string &file_text, bool on);  // the same for the 'multitap' line
+ std::string with_hz(const std::string &file_text, int hz);  // the same for the 'hz' line
+ const char *sharp_2d_word(int sharp);  // "soft", "sharp", "sharpest"
+diff --git a/host/pad_test.cpp b/host/pad_test.cpp
+--- a/host/pad_test.cpp
++++ b/host/pad_test.cpp
+@@ -17,6 +17,7 @@
+ #include "keymap.hpp"
+ #include "start_hint.hpp"
+ #include "pad_ports.hpp"
++#include "quickmenu.hpp"
+ 
+ #include <algorithm>
+ #include <cmath>
+@@ -701,6 +702,32 @@
+     check(buttons(left) == 1u << 7 && left[7] == 128, "left: the D-pad steers");
+     check(buttons(escape) == ((1u << 3) | (1u << 12)), "Esc: Start and Triangle");
+ }
++// "Picture format": the line in keys.ini, and in the quick menu only for a game that has both
++void test_picture_format() {
++    for (bool wide : {false, true}) {
++        keymap::Config c = keymap::defaults();
++        std::vector<std::string> problems;
++        keymap::parse(keymap::with_format(keymap::with_format(keymap::default_file_text(), !wide), wide), c, problems);
++        check(c.wide == wide && problems.empty(), "keys.ini keeps the picture format %s", wide ? "16:9" : "4:3");
++        quickmenu::Menu menu;
++        menu.set_format_line(wide);
++        menu.open();
++        int formats = 0, last = -1, others = 0;
++        for (int i = 0; i < 20; ++i, menu.move(1)) {
++            const auto s = menu.side();
++            if (s == quickmenu::Command::none) continue;
++            if (static_cast<int>(s) <= last) break;  // round once
++            last = static_cast<int>(s), formats += s == quickmenu::Command::format, others += s != quickmenu::Command::format;
++        }
++        check(formats == wide, "the menu has %d lines for the picture format, %d expected", formats, static_cast<int>(wide));
++        check(others >= 5, "and keeps the others: %d", others);
++    }
++    keymap::Config c = keymap::defaults();
++    std::vector<std::string> problems;
++    keymap::parse("picture_format = 21:9\n", c, problems);
++    check(c.wide == -1 && problems.size() == 1, "an unknown picture format is refused");
++}
++
+ 
+ int main() {
+     std::setvbuf(stdout, nullptr, _IONBF, 0);
+@@ -1032,6 +1059,7 @@
+     test_ports();
+     test_key_layout();
+     test_start_hint();
++    test_picture_format();
+     std::printf("pad test: %d checks, %d failed\n", g_checks, g_failed);
+     SDL_Quit();
+     return g_failed ? 1 : 0;
+diff --git a/host/quickmenu.cpp b/host/quickmenu.cpp
+--- a/host/quickmenu.cpp
++++ b/host/quickmenu.cpp
+@@ -107,11 +107,11 @@
+     "..... ..... .#... #.#.# ...#. ..... ..... .....",  // ~
+ };
+ 
+-constexpr int kEntries = 14;
+-constexpr Command kCommands[kEntries] = {Command::resume,   Command::save,       Command::load, Command::look,        Command::scale,
++constexpr int kEntries = 15;
++constexpr Command kCommands[kEntries] = {Command::resume,   Command::save,       Command::load, Command::look,        Command::format, Command::scale,
+                                          Command::sharp_2d, Command::reset_picture, Command::fullscreen, Command::headroom, Command::multitap, Command::sixty, Command::keys, Command::change_keys, Command::quit};
+ // the program's key for the same thing, shown dim at the right end of the entry
+-constexpr const char *kKeys[kEntries] = {"F1", "F5", "F8", "F2", "", "", "", "F11", "", "", "", "", "", ""};
++constexpr const char *kKeys[kEntries] = {"F1", "F5", "F8", "F2", "", "", "", "", "F11", "", "", "", "", "", ""};
+ constexpr int kVisibleRows = 11;  // lines of the keys page shown at once; the page scrolls
+ constexpr int kKeysPageChars = 58;
+ 
+@@ -146,6 +146,7 @@
+     case Command::save: return "Quick save";
+     case Command::load: return "Quick load";
+     case Command::look: return "Picture look:  < " + v.look + " >";
++    case Command::format: return std::string("Picture format:  < ") + (v.wide ? "16:9" : "4:3") + " >";
+     case Command::scale: {
+         return "Internal scale:  < " + std::to_string(v.scale_next) + "x >" +
+                (v.scale_next != v.scale_now ? " on resume" : "");
+@@ -175,7 +176,16 @@
+ 
+ }  // namespace
+ 
+-int Menu::count() const { return page_ == Page::keys ? key_rows_ + 2 : kEntries; }
++int Menu::lines() const { return static_cast<int>(std::count_if(kCommands, kCommands + kEntries, [this](Command c) { return shown(c); })); }
++
++int Menu::entry(int line) const {
++    int i = 0;
++    for (; i < kEntries - 1; ++i)
++        if (shown(kCommands[i]) && line-- == 0) break;
++    return i;
++}
++
++int Menu::count() const { return page_ == Page::keys ? key_rows_ + 2 : lines(); }
+ 
+ void Menu::fit() {
+     const int shown = std::min(key_rows_, kVisibleRows);
+@@ -257,7 +267,7 @@
+         back();
+         return Command::none;
+     }
+-    const Command c = kCommands[selected_];
++    const Command c = kCommands[entry(selected_)];
+     if (c == Command::change_keys) {
+         main_selected_ = selected_;
+         page_ = Page::keys;
+@@ -279,8 +289,8 @@
+ 
+ Command Menu::side() const {
+     if (page_ == Page::keys) return Command::none;
+-    const Command c = kCommands[selected_];
+-    return c == Command::look || c == Command::scale || c == Command::sharp_2d || c == Command::multitap || c == Command::sixty || c == Command::fullscreen || c == Command::headroom ? c : Command::none;
++    const Command c = kCommands[entry(selected_)];
++    return c == Command::look || c == Command::format || c == Command::scale || c == Command::sharp_2d || c == Command::multitap || c == Command::sixty || c == Command::fullscreen || c == Command::headroom ? c : Command::none;
+ }
+ 
+ bool Menu::select_at(int x, int y) {
+@@ -294,7 +304,7 @@
+         selected_ = now;
+         return true;
+     }
+-    if (entry_h_ <= 0 || x < entry_x_ || x >= entry_x_ + entry_w_ || y < entry_y_ || y >= entry_y_ + kEntries * entry_h_) return false;
++    if (entry_h_ <= 0 || x < entry_x_ || x >= entry_x_ + entry_w_ || y < entry_y_ || y >= entry_y_ + lines() * entry_h_) return false;
+     const int now = (y - entry_y_) / entry_h_;
+     if (now != selected_) quit_armed_ = defaults_armed_ = false;
+     selected_ = now;
+@@ -374,16 +384,17 @@
+         return;
+     }
+     static const std::string kTitleText = "Quick menu - the game waits", kHint = "Enter / Cross: OK     F1 / Esc / Circle: back";
+-    std::string lines[kEntries];
++    std::string text[kEntries];
++    const int shown_lines = lines();
+     std::size_t chars = std::max(kTitleText.size(), kHint.size());
+-    for (int i = 0; i < kEntries; ++i) {
+-        lines[i] = entry_text(i, values, quit_armed_, defaults_armed_);
+-        chars = std::max(chars, lines[i].size() + 5);  // room for the dim key at the right end
++    for (int i = 0; i < shown_lines; ++i) {
++        text[i] = entry_text(entry(i), values, quit_armed_, defaults_armed_);
++        chars = std::max(chars, text[i].size() + 5);  // room for the dim key at the right end
+     }
+     // everything in font pixels first; one font pixel is `s` window pixels, as big as fits in about 80 % of the window
+     const int pad = 8, bar_h = 14, bar_pad = 5;
+     const int units_w = 2 * pad + 2 * bar_pad + static_cast<int>(chars) * 6;
+-    const int units_h = pad + 8 + 12 + kEntries * bar_h + 11 + 8 + pad;
++    const int units_h = pad + 8 + 12 + shown_lines * bar_h + 11 + 8 + pad;
+     const int s = std::clamp(std::min(window_height * 4 / 5 / units_h, window_width * 23 / 25 / units_w), 1, 6);
+     out.width = units_w * s;
+     out.height = units_h * s;
+@@ -405,11 +416,11 @@
+     entry_y_ = out.y + y;
+     entry_w_ = out.width - 2 * pad * s;
+     entry_h_ = bar_h * s;
+-    for (int i = 0; i < kEntries; ++i) {
++    for (int i = 0; i < shown_lines; ++i) {
+         const bool lit = i == selected_;
+         if (lit) c.fill(pad * s, y, out.width - 2 * pad * s, bar_h * s, kBar);
+-        c.text((pad + bar_pad) * s, y + 3 * s, s, lines[i], lit ? kBarText : kText);
+-        const std::string key = kKeys[i];
++        c.text((pad + bar_pad) * s, y + 3 * s, s, text[i], lit ? kBarText : kText);
++        const std::string key = kKeys[entry(i)];
+         c.text(out.width - (pad + bar_pad) * s - static_cast<int>(key.size()) * 6 * s + s, y + 3 * s, s, key, lit ? kBarDim : kDim);
+         y += bar_h * s;
+     }
+diff --git a/host/quickmenu.hpp b/host/quickmenu.hpp
+--- a/host/quickmenu.hpp
++++ b/host/quickmenu.hpp
+@@ -13,7 +13,7 @@
+ namespace quickmenu {
+ 
+ enum class Command {
+-    none, resume, save, load, look, scale, sharp_2d, multitap, sixty, reset_picture, fullscreen, headroom, keys, quit,
++    none, resume, save, load, look, format, scale, sharp_2d, multitap, sixty, reset_picture, fullscreen, headroom, keys, quit,
+     change_keys,   // the main menu's entry that opens the keys page (the menu switches page by itself)
+     key_edit,      // keys page: the highlighted line waits for a key (capturing() is true from now on)
+     pad_swap, pad_defaults,
+@@ -29,6 +29,7 @@
+     bool scale_locked = false;  // PS2_SCALE is set: keys.ini does not count
+     int sharp_now = 1, sharp_next = 1;  // the 2D art filter (0 soft, 1 sharp, 2 sharpest): this run's, and keys.ini's for the next start
+     bool sharp_locked = false;  // PS2_SHARP_2D is set
++    bool wide = false;      // 16:9; the line is shown only after set_format_line(true)
+     bool multitap_now = false, multitap_next = false, multitap_locked = false;  // four controllers through a multitap; locked: PS2_MULTITAP is set
+     bool sixty_now = false, sixty_next = false, sixty_locked = false, sixty_known = false;  // 60 pictures a second; locked: PS2_HZ is set; known: the game can do both
+     int headroom_db = 0;
+@@ -63,6 +64,7 @@
+     int pad_first() const { return first_; }
+     int pad_second() const { return selected_; }
+     void finish_swap() { first_ = -1; }
++    void set_format_line(bool shown) { format_line_ = shown; }  // "Picture format": only for a game that has values for both
+     void set_key_rows(int count) { key_rows_ = count + 1; }  // how many lines the page has (the window knows)
+     bool capturing() const { return capturing_; }        // a line waits for the next key or mouse button
+     int key_row() const { return selected_ - 1; }            // the highlighted line (a button of the controller, in the order of keys.ini)
+@@ -81,6 +83,10 @@
+     int key_rows_ = 0, top_ = 0;  // keys page: number of lines, first line shown
+     int keys_shown_ = 0;       // lines the last drawing showed
+     bool pad_page_ = false;
++    bool format_line_ = false;
++    bool shown(Command c) const { return c != Command::format || format_line_; }
++    int lines() const;           // entries of the main page that are shown
++    int entry(int line) const;   // which entry the line is
+     int first_ = -1;
+     bool capturing_ = false;
+     bool defaults_armed_ = false;  // "Put back the default keys" was chosen once
+diff --git a/host/window.cpp b/host/window.cpp
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -663,6 +663,42 @@
+     if (!error) g_keys_time = t;
+ }
+ 
++// The picture format. A game whose view can be widened has values for both formats in its --patches file (places 3 and 4); only then the quick
++// menu has the line, and keys.ini's choice counts. A start with --widescreen shows 16:9 whatever keys.ini says; the menu can still change it.
++bool g_wide_forced = false;
++int g_own_width = 0, g_own_height = 0;  // the size this program gave the window; 0: chosen by the player or at launch
++
++bool has_formats() {
++    const auto &patches = ps2::g_options.patches;
++    return std::any_of(patches.begin(), patches.end(), [](const ps2::Patch &p) { return p.place == 3 || p.place == 4; });
++}
++
++// A window that still has the size it was opened with takes the shape of the picture: the same height, wider or narrower around the same
++// middle, as far as the screen allows. A size chosen by the player stays.
++void follow_format() {
++    static bool was = ps2::g_options.widescreen;
++    const bool wide = ps2::g_options.widescreen;
++    if (wide == was || !g_window || !g_own_width) return;
++    if (fullscreen::is_on(g_window) || (SDL_GetWindowFlags(g_window) & (SDL_WINDOW_MAXIMIZED | SDL_WINDOW_MINIMIZED))) return;  // look again afterwards
++    was = wide;
++    int w = 0, h = 0, x = 0, y = 0;
++    SDL_GetWindowSize(g_window, &w, &h);
++    if (w != g_own_width || h != g_own_height) {
++        g_own_width = 0;
++        return;
++    }
++    SDL_GetWindowPosition(g_window, &x, &y);
++    int shaped = wide ? h * 16 / 9 : h * 4 / 3, left = x + (w - shaped) / 2;
++    SDL_Rect screen;
++    if (SDL_GetDisplayUsableBounds(SDL_GetWindowDisplayIndex(g_window), &screen) == 0) {
++        shaped = std::min(shaped, screen.w);
++        left = std::clamp(x + (w - shaped) / 2, screen.x, screen.x + screen.w - shaped);
++    }
++    g_own_width = shaped;
++    SDL_SetWindowSize(g_window, shaped, h);
++    SDL_SetWindowPosition(g_window, left, y);
++}
++
+ // Reads keys.ini; writes it with the defaults when it is missing. A line that cannot be read is logged and ignored.
+ void load_keys() {
+     std::string text;
+@@ -694,6 +730,7 @@
+     for (const std::string &p : problems) std::fprintf(stderr, "[keys] %s, %s\n", g_keys_path.c_str(), p.c_str());
+     g_keys = config;
+     ps2::mix::headroom_db.store(config.headroom_db, std::memory_order_relaxed);
++    if (!g_wide_forced && config.wide >= 0 && has_formats()) ps2::g_options.widescreen = config.wide == 1;
+     if (!g_look_forced && config.look >= 0) g_look = config.look;
+     g_keys.look = g_look;
+     ps2::set_video_options(static_cast<std::uint32_t>(g_look));
+@@ -1152,6 +1189,7 @@
+         v.sixty_locked = g_sixty_locked;
+         v.sixty_known = ps2::has_rates();
+         v.headroom_db = g_keys.headroom_db;
++        v.wide = ps2::g_options.widescreen;
+     v.fullscreen = fullscreen::is_on(g_window);
+         if (g_menu.on_keys_page()) {
+             for (int a = 0; a < keymap::kChangeableCount; ++a) v.key_rows.push_back({keymap::action_label(a), keymap::keys_text(g_keys, a)});
+@@ -1227,6 +1265,7 @@
+     reload_keys_if_changed();
+     g_note_text.clear();
+     g_key_note.clear();
++    g_menu.set_format_line(has_formats());
+     g_menu.open();
+     g_menu.set_key_rows(keymap::kChangeableCount);
+     g_menu_hold.store(true, std::memory_order_release);
+@@ -1436,6 +1475,15 @@
+         rewrite_keys_file([](const std::string &text) { return keymap::with_headroom(text, g_keys.headroom_db); }, "mix headroom");
+         set_notice(g_keys.headroom_db ? "Quieter mix to protect loud peaks" : "Original mix volume");
+         break;
++    case Command::format: {
++        const bool wide = !ps2::g_options.widescreen;
++        ps2::g_options.widescreen = wide;
++        g_keys.wide = wide;
++        rewrite_keys_file([wide](const std::string &text) { return keymap::with_format(text, wide); }, "picture format");
++        set_notice(!wide && g_wide_forced ? "Picture format 4:3; the launch setting 16:9 still applies next time" : wide ? "Picture format 16:9" : "Picture format 4:3");
++        std::fprintf(stderr, "[menu] picture format: %s\n", wide ? "16:9" : "4:3");
++        break;
++    }
+     case Command::change_keys: g_key_note.clear(); break;  // (the menu has switched to its keys page)
+     case Command::key_edit: g_key_note.clear(); break;     // (the highlighted line waits for a key now)
+     case Command::ports_swap: {
+@@ -1696,6 +1744,7 @@
+ };
+ 
+ void poll() {
++    follow_format();
+     window_stage("window thread: starting a pass of poll()");
+     if (!g_script.empty()) play_pad_script();
+     ps2::quick_watchdog();
+@@ -1782,10 +1831,16 @@
+     if (w != g_tex_w || h != g_tex_h) {
+         if (g_texture) SDL_DestroyTexture(g_texture);
+         g_texture = SDL_CreateTexture(g_renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STREAMING, static_cast<int>(w), static_cast<int>(h));
+-        SDL_RenderSetLogicalSize(g_renderer, static_cast<int>(w), static_cast<int>(w) * (ps2::g_options.widescreen ? 9 : 3) / (ps2::g_options.widescreen ? 16 : 4));
+         g_tex_w = w;
+         g_tex_h = h;
+     }
++    {  // the quick menu may change the format at any time
++        const bool wide = ps2::g_options.widescreen;
++        const int lw = static_cast<int>(w), lh = lw * (wide ? 9 : 3) / (wide ? 16 : 4);
++        int now_w = 0, now_h = 0;
++        SDL_RenderGetLogicalSize(g_renderer, &now_w, &now_h);
++        if (now_w != lw || now_h != lh) SDL_RenderSetLogicalSize(g_renderer, lw, lh);
++    }
+     const double limit = sdl_timing_limit();
+     const bool log = limit > 0.0;
+     const auto upload = log ? ps2::hitch::now_ns() : 0;
+@@ -2437,6 +2492,7 @@
+             if (word == keymap::look_word(i) || word == std::to_string(i)) g_look = i, g_look_forced = true;
+         if (!g_look_forced) std::fprintf(stderr, "[video] PS2_LOOK=%s is not crisp, crisp_edges, soft, soft_edges, sharp, sharp_edges, clear_motion or 0 to 6, ignored\n", word.c_str());
+     }
++    g_wide_forced = ps2::g_options.widescreen;
+     load_keys();
+     // The inner resolution: PS2_SCALE when it is set, else the 'scale' line of keys.ini (the quick menu writes it), else 1. It is read
+     // when the graphics start (run_window, after this), so setting it here is in time.
+@@ -2481,7 +2537,10 @@
+     // Window dimensions and the guest's aspect ratio are independent.
+     int width = ps2::g_options.widescreen ? 1280 : 960, height = 720;
+     const auto requested = ps2::os::env("PS2_WINDOW_SIZE");
+-    if (!requested.empty()) {
++    if (requested.empty()) {
++        g_own_width = width;
++        g_own_height = height;
++    } else {
+         int w = 0, h = 0;
+         char tail = 0;
+         if (std::sscanf(requested.c_str(), "%4dx%4d%c", &w, &h, &tail) == 2 &&
+diff --git a/runtime/include/ps2/system.hpp b/runtime/include/ps2/system.hpp
+--- a/runtime/include/ps2/system.hpp
++++ b/runtime/include/ps2/system.hpp
+@@ -2,6 +2,7 @@
+ 
+ #include "cpu.hpp"
+ 
++#include <atomic>
+ #include <cstdint>
+ #include <functional>
+ #include <string>
+@@ -24,7 +25,7 @@
+ };
+ 
+ struct Patch {
+-    std::uint8_t place;
++    std::uint8_t place;  // 0: once, before the first instruction; 1: after every picture; 3 and 4: both, but only while the picture is shown at 4:3 (3) or at 16:9 (4)
+     std::uint8_t bytes;
+     std::uint32_t address;
+     std::uint64_t value;
+@@ -43,7 +44,7 @@
+     bool trace_threads = false;
+     bool pal = true;
+     bool sixty = false;     // 60 pictures a second in the mode for 50 (--rates): the picture keeps its lines, only the pace changes
+-    bool widescreen = false;
++    std::atomic<bool> widescreen{false};  // the quick menu may change it while the game runs
+     unsigned language = 0;  // --language: the console's language the game reads (1 English ... 7 Portuguese); 0 leaves PS2_LANGUAGE in charge
+     bool rate_forced = false;
+     std::uint64_t max_frames = 0;
+diff --git a/runtime/src/system.cpp b/runtime/src/system.cpp
+--- a/runtime/src/system.cpp
++++ b/runtime/src/system.cpp
+@@ -316,6 +316,7 @@
+     if (g_other_program) return;   // the patches are for the boot program's memory
+     for (const Patch &p : g_options.patches) {
+         if (boot ? p.place == 1 : p.place == 0) continue;
++        if (p.place >= 3 && (p.place == 4) != g_options.widescreen) continue;
+         switch (p.bytes) {
+         case 1: st8(p.address, static_cast<std::uint8_t>(p.value)); break;
+         case 2: st16(p.address, static_cast<std::uint16_t>(p.value)); break;

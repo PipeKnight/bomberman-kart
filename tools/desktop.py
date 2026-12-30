@@ -24,6 +24,7 @@ import linux_tools
 import rates
 import symbols
 import together
+import wide
 
 TITLE = "Bomberman Kart"
 DATA = "BOMBERMAN_KART_DATA"
@@ -311,7 +312,7 @@ def slot_for(base, elf):
     key = hashlib.sha256(elf)
     key.update(backend.revision().encode())
     key.update(subprocess.check_output([compiler, "--version"], stdin=subprocess.DEVNULL))
-    for name in ("build", "disc", "symbols", "rates", "desktop", "linux_tools"):
+    for name in ("build", "disc", "symbols", "rates", "wide", "desktop", "linux_tools"):
         key.update((ROOT / f"tools/{name}.py").read_bytes())
     return base / key.hexdigest()[:20], compiler
 
@@ -375,7 +376,7 @@ def setup(args):
     warm(slot, runner_command(slot, info, image), compiler)
     if args.api != "software":
         warm_card(slot, runner_command(slot, info, image), compiler, args.api)
-    files = [slot / RUNNER, slot / "game" / program, *(slot / "game").glob(rates.FILE), *(slot / "build").glob("*.dll"), *(slot / "vu").glob("*" + LIB)]
+    files = [slot / RUNNER, slot / "game" / program, *(slot / "game").glob(rates.FILE), *(slot / "game").glob(wide.FILE), *(slot / "build").glob("*.dll"), *(slot / "vu").glob("*" + LIB)]
     part = slot / "ready.part"
     part.write_text(json.dumps({f.relative_to(slot).as_posix(): digest(f) for f in files}, indent=2))
     part.replace(slot / "ready.json")
@@ -445,7 +446,7 @@ def main():
     p.add_argument("--scale", choices=("auto", "1", "2", "3", "4", "low-spec"), help="default: the choice in the F1 menu")
     p.add_argument("--size", metavar="WIDTHxHEIGHT")
     p.add_argument("--fullscreen", action="store_true")
-    p.add_argument("--widescreen", action="store_true")
+    p.add_argument("--widescreen", action="store_true", help="16:9 for this start; default: the choice in the F1 menu")
     p.add_argument("--vsync", choices=("on", "off"))
     p.add_argument("--no-card", action="store_true")
     p.add_argument("--frames", type=int, help="stop after this many frames")

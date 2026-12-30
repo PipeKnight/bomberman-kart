@@ -1,5 +1,18 @@
 # Bomberman Kart — development status
 
+## 2026-12-30 · 16:9 for the next version
+
+The game's own Wide squeezes the race for a 16:9 television and stretches everything else. Now one number in unused memory makes every 3D view wider ([wide.py](../tools/wide.py)), and the
+runner draws what the main processor draws flat a quarter narrower ([flat-shapes.patch](../patches/flat-shapes.patch)). Tried on Linux with the software renderer:
+
+- **4:3 is as before:** 58 pictures of the menus, a race and a race with four players are the same bit for bit as with 1.0.2.
+- **16:9:** menus from the choice of the language to the start of a race, a race, and a race with four players. The marks of the rivals stand where they stand at 4:3. The classic mode draws the
+  same at both and is shown at 4:3.
+- **In a window:** the format was changed three times while driving; the window took the shape. The next start remembered it. Loaded: quick saves of older versions, one of them with the game's
+  Wide, and one made at 16:9 while 4:3 was chosen.
+
+Not seen yet: two players at 16:9.
+
 ## 2026-12-30 · Letters in the folder's name stopped the setup on Windows
 
 Python reads and prints in the old code page of Windows, and the translator names its files in UTF-8. So some letters in the path of the data folder, such as a user's name,

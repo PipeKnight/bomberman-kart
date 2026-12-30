@@ -14,7 +14,7 @@ Everything was tested with programs that press the buttons, on Linux and without
 
 | | |
 | --- | --- |
-| Seen working | The eight courses open at first, raced with four players, a Grand Prix cup with podium, a race in widescreen, Time Attack with a saved record, Battle Race with two and four players, the classic Bomberman mode with two and four players |
+| Seen working | The eight courses open at first, raced with four players, a Grand Prix cup with podium, menus and races at 16:9, Time Attack with a saved record, Battle Race with two and four players, the classic Bomberman mode with two and four players |
 | Setup | From the Linux AppImage of 0.1.2 with a real disc image, on a system without build tools and up to a race, and as an update over 0.1.1 with memory card, keys and a quick save kept. With 0.1.0 also a start with each setting for RecompLauncher. The scripts, Python and compiler of the Windows package of 0.1.0 with the same disc under Wine, up to the language selection. The EXE of 0.1.2 itself under Wine, up to compiling the game |
 | Speed | With four players on a split screen and a fast graphics card, four slow processor cores (Core i5-13500, 3.5 GHz) kept full speed up to 4x. Two were enough at 1x, with single late frames from 2x on. Slow graphics cards have not been measured |
 | Not tested by hand | Screen, sound and films, real controllers |
@@ -47,6 +47,9 @@ file in the folder `logs` says why. Memory card, keys, quick saves and logs are 
 - **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, multitap, pictures a second, quit. A short note at the start says so.
 - **60 pictures a second:** off at first. The European game shows 50, and everything on the course is 17 % slower than the karts were made for. Choose 60 in that menu
   (from the next start) or with `--hz 60`. Clocks and time limits go on showing real seconds, the music keeps its speed, and saves work in both.
+- **16:9:** choose "Picture format: 16:9" in that menu, also while driving, or start with `--widescreen`. You see more of the course at both sides, and nothing is
+  stretched. The game's own option Screen: Wide is not needed. It only puts two players side by side instead of one above the other. The company's film at the start and the classic mode
+  stay 4:3 with black at the sides. Title, Kart World and the choice of the language are drawings in 4:3; their edges go on mirrored and dark.
 - **Three or four players** need the multitap switched on, in that menu (from the next start) or with `--multitap on`.
 - Controllers are known by their model, many of them through the community's list. One that is not known joins when you press a button on it. If its buttons are in the wrong places, F1, Change keys, Gamepad buttons
   swaps them. If a pad has an X-input mode, that one is always known.
@@ -93,6 +96,7 @@ The runtime is [ps2-native-recomp](https://github.com/exoteric33/ps2-native-reco
 [patch stack](patches/order.txt) shared with my other PS2 ports. Several patches bring later upstream work by
 ripsnort, exoteric33, Stilgear and AsuraSerph (MIT) to that revision; each file names its source. Ending the parts of the
 setup together with it ([together.py](tools/together.py)) comes from my [WRC 3](https://github.com/PipeKnight/wrc-3) port,
+the line for 16:9 in the menu from my Enthusia port,
 the driving keys and the note at the start from [WRC: Rally Evolved](https://github.com/PipeKnight/wrc-rally-evolved). Achievements use
 [rcheevos](https://github.com/RetroAchievements/rcheevos). MIT licence. No code comes from other Bomberman Kart
 recompilation projects.

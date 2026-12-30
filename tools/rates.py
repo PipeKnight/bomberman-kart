@@ -13,7 +13,12 @@ is loaded. Names and addresses come from the debug section of SLES_513.02.
 A program that differs at any of these places is translated as it is. It has no choice of 60 then, and its clocks run as on the disc.
 """
 import hashlib
+from pathlib import Path
 import struct
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # the portable Python does not look beside a script
+import wide  # noqa: E402
 
 FILE = "rates.txt"  # beside the program; only there if its translation needs it
 KNOWN = "39a5a12bde2be9f31588d10345495e6b2c409f9ec944b39aad95f8712986b09f"  # SHA-256 of SLES_513.02: this one has to fit
@@ -80,7 +85,7 @@ def edited(elf):
             raise ValueError(f"The program differs at {at:X}")
         put(at, upper & 0xFFFF0000 | 0x10)
         put(second, 0x8C000000 | word(second) & 0x03FF0000 | low(name))
-    for at, (old, new) in rewritten().items():
+    for at, (old, new) in {**rewritten(), **wide.places()}.items():
         for i, (was, now) in enumerate(zip(old, new)):
             if was is not None and word(at + 4 * i) != was:
                 raise ValueError(f"The program differs at {at + 4 * i:X}: {word(at + 4 * i):08X}")
@@ -89,24 +94,26 @@ def edited(elf):
 
 
 def prepare(program, target):
-    """Write what is to be translated to target. True if the 60 Hz setting works with it."""
-    data, table_file = program.read_bytes(), program.parent / FILE
-    table_file.unlink(missing_ok=True)
+    """Write what is to be translated to target. True if the settings for 60 Hz and 16:9 work with it."""
+    data, tables = program.read_bytes(), {program.parent / FILE: table(), program.parent / wide.FILE: wide.table()}
+    for file in tables:
+        file.unlink(missing_ok=True)
     try:
         target.write_bytes(edited(data))
     except ValueError as difference:
         if hashlib.sha256(data).hexdigest() == KNOWN:
             raise
-        print(f"This program has no choice of 60 pictures a second. {difference}", flush=True)
+        print(f"This program has no choice of 60 pictures a second and no wider view. {difference}", flush=True)
         target.write_bytes(data)
         return False
-    table_file.write_text(table())
+    for file, text in tables.items():
+        file.write_text(text)
     return True
 
 
 def option(game):
     """What the runner needs with an edited program; without it its clocks stand still. Nothing for a program that was left as it is."""
-    return ["--rates", str(game / FILE)] if (game / FILE).is_file() else []
+    return ["--rates", str(game / FILE), "--patches", str(game / wide.FILE), "--keep-flat"] if (game / FILE).is_file() else []
 
 
 def table():

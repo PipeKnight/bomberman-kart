@@ -116,3 +116,5 @@ driving-keys.patch
 start-hint.patch
 slow-seconds.patch
 rate-choice.patch
+picture-format.patch
+flat-shapes.patch

@@ -30,8 +30,8 @@
     {
       "id": "aspect", "label": "Picture format", "in": "args",
       "choices": [
-        {"label": "4:3", "args": []},
-        {"label": "16:9 (also choose Wide in the game's options)", "args": ["--widescreen"]}
+        {"label": "4:3, or the choice in the F1 menu", "args": []},
+        {"label": "16:9", "args": ["--widescreen"]}
       ]
     },
     {

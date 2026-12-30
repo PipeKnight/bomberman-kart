@@ -34,7 +34,7 @@ jobs:
         # Free macOS 15 machines are scarce. As in my Tourist Trophy port (451f705), macOS 26 builds for macOS 15.
         os: [windows-2022, ubuntu-24.04, "${{ inputs.macos_runner == 'macos-15' && 'macos-15' || 'macos-26' }}"]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       CXX: clang++
       MACOSX_DEPLOYMENT_TARGET: "15.0"
@@ -94,18 +94,18 @@ jobs:
           test "$(otool -l "$compiled" | awk '/LC_BUILD_VERSION/ {found=1} found && $1 == "minos" {print $2; exit}')" = 15.0
           test "$(plutil -extract LSMinimumSystemVersion raw "$mount/BombermanKart.app/Contents/Info.plist")" = 15.0
       # From here on python is the player's portable one on Windows, which does not look for modules beside a script.
-      - name: Install the player's own build tools (Windows)
+      - name: Install the player's own build tools with an EXE that Windows marked as downloaded (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $tools = "$env:RUNNER_TEMP\bk-tools"
           $env:PSModulePath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\Modules"
-          powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File local/check/support/portable.ps1 -Dir $tools
+          python -B tests/windows_first_setup.py local/packages/BombermanKart-Windows-x64.exe "$env:RUNNER_TEMP\bk-data"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $tools = "$env:RUNNER_TEMP\bk-data\cache\portable"
           "$tools\llvm-mingw\bin", "$tools\cmake\bin", "$tools\ninja", "$tools\python" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
       - name: Build and run the packaged runtime with a made-up program
         run: |
-          python -c "import os, sys; print(sys.executable); assert os.name != 'nt' or 'bk-tools' in sys.executable"
+          python -c "import os, sys; print(sys.executable); assert os.name != 'nt' or 'bk-data' in sys.executable"
           python -B tools/check_package.py local/check/support
       - uses: actions/upload-artifact@v7
         with:

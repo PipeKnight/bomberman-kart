@@ -79,6 +79,9 @@ def identify(disc):
     elf = disc.file_data(program)
     if elf[:4] != b"\x7fELF":
         raise ValueError(f"{program} is not an ELF program")
+    needed = max(start + (size + 2047) // 2048 for start, size in disc.files.values())
+    if disc.size < (needed - 1) * disc.stride + disc.offset + 2048:  # only what files use: some dumps leave out the empty end of the disc
+        raise ValueError(f"The disc image was cut short: {disc.size / 1e6:.0f} MB of {needed * disc.stride / 1e6:.0f} MB are there. Copy it again, or dump the disc again")
     fields = {k.upper(): v for k, v in re.findall(r"^\s*(\w+)\s*=\s*(\S+)", cnf, re.M)}
     return serial, program, elf, fields
 
