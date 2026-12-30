@@ -10,8 +10,10 @@ runner draws what the main processor draws flat a quarter narrower ([flat-shapes
   same at both and is shown at 4:3.
 - **In a window:** the format was changed three times while driving; the window took the shape. The next start remembered it. Loaded: quick saves of older versions, one of them with the game's
   Wide, and one made at 16:9 while 4:3 was chosen.
+- **Two players:** a Battle Race and Burst Football, one view above the other, and the same race side by side. For that I
+  set the value of the game's option Screen: Wide in memory; I did not choose it in the menu. Both players drove the same way in all four runs of the race. The mark above the other player's kart shows for a few seconds after the kart comes into view, at 4:3 too. At 16:9 a kart can come into view earlier, and then its mark goes earlier.
 
-Not seen yet: two players at 16:9.
+Not seen yet: 16:9 on a graphics card.
 
 ## 2026-12-30 · Letters in the folder's name stopped the setup on Windows
 

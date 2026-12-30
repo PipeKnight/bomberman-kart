@@ -47,6 +47,10 @@ def main():
             if missing or "Compiling the game" not in text:
                 sys.exit(f"The setup {name} did not begin to compile, missing {missing}")
             shutil.rmtree(data / "cache/setup", ignore_errors=True)
+        # Only shown: under Wine Python has no usable output when the EXE writes into a file, while a pipe and a console work.
+        with (folder / "said.txt").open("wb") as said:
+            text = follow([marked, "--prepare", "--disc", folder / "disc.iso", "--data-dir", data], data, 300, stdout=said, stderr=subprocess.STDOUT)
+        print("== with the output in a file: " + ("begins to compile" if "Compiling the game" in text else "stopped"), (folder / "said.txt").read_text("ascii", "replace")[-600:].replace("\ufffd", "?"), sep="\n")
     print("A marked EXE installs the build tools and begins to compile, both ways")
 
 

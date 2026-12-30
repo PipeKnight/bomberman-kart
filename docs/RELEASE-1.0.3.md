@@ -78,7 +78,7 @@ The packages for all three systems are built and checked on GitHub's machines wi
 - Not tried at 60: lap records and ghosts.
 - Not seen: the courses that are locked at first, the other types of the Challenge Games, Auto Save, a loaded ghost.
 - Slow graphics cards are not measured. Try 1x if the game is slow.
-- At 16:9 and the resolution 1x, small writing in the menus gets a little ragged. From 2x on it does not.
+- At 16:9 and the resolution 1x, small writing in the menus gets a little ragged.
 - A course or mode I have not played can stutter on first use while something new is compiled.
 
 If something is wrong, please [open an issue](https://github.com/PipeKnight/bomberman-kart/issues) with your system, your graphics card and the newest file from the `logs` folder. Please do not post disc data.
