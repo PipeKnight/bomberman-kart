@@ -1,5 +1,28 @@
 # Bomberman Kart — development status
 
+## 2026-12-30 · 1.0.2: the finished files
+
+The packages of `c49976a`, built on GitHub's machines. Tried here on Linux with my disc image:
+
+- **Against the published 1.0.1:** in the packages for all three systems only the files changed for this version differ, with what follows from them (version, start programs,
+  signature of the app).
+- **At 50 as before:** one whole recorded Grand Prix race with the programs that the finished files of 1.0.1 and 1.0.2 built. 254 seconds of sound are the same byte for byte,
+  so are 25 pictures. The number of cycles differs by one in 105,578 million.
+- **At 60:** the test driver finished a whole race over three laps with twelve karts, and the game went on to its menu; the same at 50. The *recorded* race leaves the road at 60.
+  That is the recording, not the game: its button presses are tied to pictures, and 47 of 6,000 reach the game one picture earlier or later than at 50, after which it steers from
+  another place. The game skips no step, and a moved stick takes as many pictures to arrive at 60 as at 50.
+- **Setup in an empty home folder without build tools:** 528 seconds. Before that it was closed by force twice, while it built the translator and while it compiled the game: nothing
+  was left running, and the next start went on.
+- **A race at 60 in a window** on an NVIDIA card, from power-on. The resolution was changed in the F1 menu from 1x to 2x and to 3x while driving. Three kinds of second start during
+  the race were refused. The computer was too busy for full speed.
+- **Over 1.0.1:** 152 seconds, no tools fetched. The memory card, `keys.ini` with a changed key and changed settings, and a quick save stayed the same byte for byte. The record is
+  still in the ranking, and the quick save of 1.0.1 loads.
+- **RecompLauncher's part:** the setup step and a start with every setting of the profile, the new one for 60 included, with the software renderer.
+- **The Windows EXE under Wine:** takes the `.iso` and a `.bin` with raw sectors, refuses two other games and a file that is no disc, builds the translator, translates the game and
+  compiles; stopped at 47 of 173.
+
+Not tried: the shown progress of the download on a Windows PC, the start from RecompLauncher there, a Mac with a disc, a Steam Deck, AMD and Intel cards, 60 at full speed on a screen.
+
 ## 2026-12-29 · The setup in 1.0.2: progress, closing by force, a second start
 
 - **Progress** in every long step, after my Initial D port (`ebf8d96`, `7733ea5`) and R: Racing Evolution port: the translator, each compile step once five seconds passed without

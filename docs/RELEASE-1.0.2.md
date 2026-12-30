@@ -52,8 +52,9 @@ The quick menu holds quick saves, picture, resolution, keys and the multitap. Fo
 ### What I tested
 
 - **The finished files of this version:** the setup from my disc image on Linux up to a race, each setting for RecompLauncher, and the update from 1.0.1 with memory card, keys, settings and a quick save kept. The Windows program ran under Wine: it accepts the right disc, refuses a wrong one and begins to compile.
-- **50 and 60:** at 50 the game is the same as before. At 60 the same recorded drive takes 30 seconds instead of 36, with the race clock right in both. I also tried a round of the classic mode and the time limits of four Challenge Games. **Nobody has seen 60 on a screen at full speed yet.**
-- **Another resolution while driving,** with 1.0.1, twice through the F1 menu, on an NVIDIA card with Vulkan.
+- **50 and 60:** at 50 the game is the same as before. At 60 the same short drive takes 30 seconds instead of 36, with the race clock right in both, and a test driver finished a whole Grand Prix race over three laps at either rate. I also tried a round of the classic mode and the time limits of four Challenge Games. **Nobody has seen 60 on a screen at full speed yet.**
+- **Another resolution while driving,** twice through the F1 menu, at 60 on an NVIDIA card with Vulkan.
+- **A setup closed by force** left nothing running and went on at the next start, and **a second start** during a race was refused three times; both with the finished Linux files.
 - **The start on Windows,** on Windows Server, with a made-up program in place of the game: the program hands on an input that Windows accepts. The old start program did not, in the same test of my Kaido Racer port. **Nobody has tried the whole way from RecompLauncher into the game on such a PC yet.**
 - **The keys,** with 1.0.0, in a race, the pause menu and the main menu, pressed by a program in the game's window.
 - **Controllers,** with 1.0.0, as virtual devices: four pads in one race, pads that are lost and come back, and pads that only the community's list knows.

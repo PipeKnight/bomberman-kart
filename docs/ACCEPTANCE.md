@@ -36,6 +36,7 @@ were not all repeated with later ones.
 - [x] Multitap chosen in the F1 menu, in `keys.ini` or with an option (virtual controllers)
 - [ ] Multitap with real controllers
 - [x] 60 pictures a second: race clock, four of the Challenge Games, a classic round, music, saves (software, without a window)
+- [x] A whole race at 60 over three laps by the test driver, and the start of one in a window on a graphics card
 - [ ] 60 pictures a second played on a screen; lap records and ghosts at 60
 - [x] Four pads without a known button layout, each driving its own kart (virtual controllers, software)
 - [x] Four pads whose layout only the list of controllers gives, each with its own accelerator; the list missing or broken (virtual controllers, software)
