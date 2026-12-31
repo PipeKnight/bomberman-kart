@@ -29,9 +29,11 @@ were not all repeated with later ones.
 - [x] 16:9 from the F1 menu while driving, kept for the next start, with quick saves of the other format and of older versions (window, software renderer)
 - [x] 16:9 with two players, one view above the other and side by side (software, headless)
 - [x] 16:9 on a graphics card (NVIDIA with Vulkan, window, 1x and 2x)
-- [ ] 16:9 at 3x and 4x, and on a real screen
+- [x] 16:9 at 3x in a race (NVIDIA with Vulkan, window)
+- [ ] 16:9 at 4x, and on a real screen
 - [x] Display settings in the F1 menu: window size, VSync, less input lag, show speed, kept for the next start (window, SDL and WebGPU drawn by the processor)
-- [ ] Display settings on a graphics card, a real Windows PC and a Mac
+- [x] VSync, less input lag and show speed in the F1 menu on a graphics card (NVIDIA with Vulkan, window)
+- [ ] Display settings on a real Windows PC and a Mac
 - [x] No compiler left after the game is closed, ended by force or crashes while it compiles (Linux, window)
 - [ ] The same on Windows and a Mac
 - [x] Time Attack race with name entry
@@ -66,6 +68,8 @@ were not all repeated with later ones.
 - [x] Setup on Linux with only SteamOS's programs in reach, and from power-on into a race (the 0.1.2 AppImage, virtual screen)
 - [x] Update from 0.1.1 to 0.1.2 on Linux: memory card, keys and a quick save stay and work
 - [x] The game's own save with the card writer of 1.0.0: same pictures and same card as 0.1.2, but for the time of the save (software, no screen)
+- [x] Update from 1.0.2 to 1.0.3 on Linux and with the Windows EXE under Wine: memory card, keys and a quick save stay
+- [x] Whole setup from a real disc with the Windows EXE of 1.0.3 under Wine, and the move to another drive
 - [ ] A real SteamOS, a Radeon card
 - [ ] The game set up and started on a real Windows PC and a Mac
 - [ ] RecompLauncher: 4 of 4 features on the published card (the hub's scale of 26 December 2026; up to 0.1.2 it is 3 of 4). [What is claimed](LAUNCHER.md) is tested without the launcher

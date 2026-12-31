@@ -1,18 +1,36 @@
 # Bomberman Kart — development status
 
-## 2026-12-31 · Three more repairs for the next version
+## 2026-12-31 · 1.0.3: the finished files
+
+The signed packages of `218e5d4` ([build](https://github.com/PipeKnight/bomberman-kart/actions/runs/52976289223)). Tried here on Linux with my disc image:
+
+- **The packages** for all three systems hold the files of that commit and nothing else. The Windows program holds nothing compressed.
+- **At 50 as before:** one whole recorded Grand Prix race with the programs that the finished files of 1.0.2 and 1.0.3 built. 254 seconds of sound are the same byte for byte, so are 25 pictures. The number of cycles
+  differs by one in 105,578 million. At 60 the sound and the number of cycles are those of 1.0.2 as well.
+- **Setup in an empty home folder without build tools,** then a race at 60 from power-on, in a window on an NVIDIA card with Vulkan. Changed in the F1 menu while driving: resolution to 2x and 3x, 16:9, VSync, less input lag and
+  show speed; `keys.ini` kept them all. Three kinds of second start were refused. The computer was too busy for full speed, about 11 pictures a second.
+- **Over 1.0.2:** no tools fetched, the former build deleted. The memory card, `keys.ini` with a changed key and changed settings, and a quick save stayed the same byte for byte. The record is still in the ranking, and the quick
+  save of 1.0.2 loads. This start was drawn by the processor.
+- **RecompLauncher's part:** the setup step and a start with every setting of the profile, VSync and 16:9 included, with the software renderer.
+- **The Windows EXE under Wine:** takes the `.iso` and a `.bin` with raw sectors and refuses another game. The whole setup beside the program, a second start that only looked, and the move to another drive with card and quick save.
+- **The same EXE over an installation of 1.0.2** in `%LOCALAPPDATA%`: it stays there and shrinks from 1,387 to 504 MB. Card, keys and quick save stay the same, and the game starts with them.
+- **Seen once:** `--where` hung under Wine before the program printed anything. 16 more starts were fine, and one of them showed an error of Wine's own connection. Probably Wine's fault, not proven.
+
+Not tried: a real Windows PC or a Mac with the disc, a Steam Deck, AMD and Intel cards, 60 at full speed on a screen.
+
+## 2026-12-31 · Three more repairs for 1.0.3
 
 - **No compiler goes on after the game is closed.** Until now up to three kept working on Linux and macOS until their work was done, however the game ended. Tried on Linux with the real game while it compiled: closed by its
   window, ended by force and crashed. Before, three were left each time; now none, with WebGPU and with SDL. A closed window also ends the game at once on every system, without waiting for a translation. From my engine
   ps2nr (ad607f9, 1c886f8), as in my WRC II Extreme port ([stop-compilers.patch](../patches/stop-compilers.patch)).
 - **A chosen window size follows the picture format,** also at the next start. A window pulled to another size by hand stays. From my Kaido Battle 2 port ([window-size-format.patch](../patches/window-size-format.patch)).
 - **The clean-up after the setup** also deletes temporary folders that a compiler left when it was closed by force.
-- **The places of smaller texture levels** that the graphics chip works out itself, from my Tokyo Xtreme Racer ports ([mip-addresses.patch](../patches/mip-addresses.patch)). The game asks for this, but no difference is
-  seen so far: 52 pictures of drives on Joy Park and two more courses are the same bit for bit with and without it, drawn by the processor. The comparison on a graphics card is still to come.
+- **The places of smaller texture levels** that the graphics chip works out itself, from my Tokyo Xtreme Racer ports ([mip-addresses.patch](../patches/mip-addresses.patch)). It changes nothing in this game, which never uses smaller
+  levels and never asks for this: none of about 89 million textured shapes in the start, the menus, seven courses, a race with four players and the classic mode. 52 pictures with and without it are the same bit for bit.
 
 Not tried: these on a real Windows PC or a Mac with the disc.
 
-## 2026-12-31 · Display settings in the F1 menu, for the next version
+## 2026-12-31 · Display settings in the F1 menu, for 1.0.3
 
 - **A page "Display settings"** in the place of the line "Full screen": full screen, window size, VSync, less input lag, show speed. `keys.ini` keeps the choices. `PS2_WINDOW_SIZE`, `PS2_PRESENT_MODE` and `PS2_PICTURE_QUEUE` win over them, and the page then says so. RecompLauncher has a VSync setting. From my Battle Gear 3 port (4221b12), fitted to this game's longer menu.
 - **Less input lag** lets no finished list of drawing work wait for the drawing thread; before, up to two could. It is off at first. How much sooner a press shows was not measured with this game.
@@ -22,7 +40,7 @@ Not tried: these on a real Windows PC or a Mac with the disc.
 
 Not tried: the page on a graphics card with this game, on a real Windows PC or on a Mac.
 
-## 2026-12-30 · 16:9 for the next version
+## 2026-12-30 · 16:9 for 1.0.3
 
 The game's own Wide squeezes the race for a 16:9 television and stretches everything else. Now one number in unused memory makes every 3D view wider ([wide.py](../tools/wide.py)), and the
 runner draws what the main processor draws flat a quarter narrower ([flat-shapes.patch](../patches/flat-shapes.patch)). Tried on Linux with the software renderer:
@@ -37,9 +55,9 @@ runner draws what the main processor draws flat a quarter narrower ([flat-shapes
 - **On an NVIDIA card** with Vulkan, at 1x, in a window: the change of the format while driving, four players, a menu, the quick saves from above, and the classic mode, which stays 4:3 with black sides.
 - **At 2x** on the same card: a race, a menu and the title keep their shape. Small writing in the menus is sharper than at 1x, but just as uneven.
 
-Not seen yet: 16:9 at 3x and 4x, and with Direct3D 12 or Metal.
+Not seen yet: 16:9 at 4x, and with Direct3D 12 or Metal.
 
-## 2026-12-30 · Choice of the folder and less space, for the next version
+## 2026-12-30 · Choice of the folder and less space, for 1.0.3
 
 From my The Fast and the Furious port ([GameFolder.cs](../packaging/GameFolder.cs), [tidy.py](../tools/tidy.py)), with additions of Rumble Racing and Racing Battle.
 
