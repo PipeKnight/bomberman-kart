@@ -1,5 +1,17 @@
 # Bomberman Kart — development status
 
+## 2026-12-31 · Three more repairs for the next version
+
+- **No compiler goes on after the game is closed.** Until now up to three kept working on Linux and macOS until their work was done, however the game ended. Tried on Linux with the real game while it compiled: closed by its
+  window, ended by force and crashed. Before, three were left each time; now none, with WebGPU and with SDL. A closed window also ends the game at once on every system, without waiting for a translation. From my engine
+  ps2nr (ad607f9, 1c886f8), as in my WRC II Extreme port ([stop-compilers.patch](../patches/stop-compilers.patch)).
+- **A chosen window size follows the picture format,** also at the next start. A window pulled to another size by hand stays. From my Kaido Battle 2 port ([window-size-format.patch](../patches/window-size-format.patch)).
+- **The clean-up after the setup** also deletes temporary folders that a compiler left when it was closed by force.
+- **The places of smaller texture levels** that the graphics chip works out itself, from my Tokyo Xtreme Racer ports ([mip-addresses.patch](../patches/mip-addresses.patch)). The game asks for this, but no difference is
+  seen so far: 52 pictures of drives on Joy Park and two more courses are the same bit for bit with and without it, drawn by the processor. The comparison on a graphics card is still to come.
+
+Not tried: these on a real Windows PC or a Mac with the disc.
+
 ## 2026-12-31 · Display settings in the F1 menu, for the next version
 
 - **A page "Display settings"** in the place of the line "Full screen": full screen, window size, VSync, less input lag, show speed. `keys.ini` keeps the choices. `PS2_WINDOW_SIZE`, `PS2_PRESENT_MODE` and `PS2_PICTURE_QUEUE` win over them, and the page then says so. RecompLauncher has a VSync setting. From my Battle Gear 3 port (4221b12), fitted to this game's longer menu.
@@ -51,7 +63,17 @@ fault and the fix were seen on GitHub's Windows. The package check works in a fo
 
 ## 2026-12-30 · 1.0.2: the finished files
 
-The packages of `c49976a`, built on GitHub's machines. Tried here on Linux with my disc image:
+[Version 1.0.2](https://github.com/PipeKnight/bomberman-kart/releases/tag/v1.0.2) was published on 31 December 2026 from `1b3081b`. I downloaded the six public packages once more: they are the
+ones checked here, and the public checksums are right.
+
+**The published packages, of `1b3081b`:** the game's sources are the same byte for byte as in the first ones of `c49976a`. Only the start in UTF-8, the release date and the signature of the Mac app differ. So these were
+done again:
+
+- **The Windows EXE under Wine, the whole setup** in a folder `José Ł Ж`, and a start: passed. The EXE of `c49976a` fails there. It takes the disc image as `.iso` and `.bin` and refuses another one.
+- **On Linux** a new setup and the update from 1.0.1, both started in a window on an NVIDIA card. Memory card, keys and quick save stayed the same byte for byte, and the old quick save loads.
+- **Known, not new:** under Wine, a start from the command line fails if its output goes to a file. The EXE before does the same.
+
+**The first packages,** of `c49976a`; drives, sound, resolution and the settings of the launcher were checked with these only. Built on GitHub's machines, tried here on Linux with my disc image:
 
 - **Against the published 1.0.1:** in the packages for all three systems only the files changed for this version differ, with what follows from them (version, start programs,
   signature of the app).

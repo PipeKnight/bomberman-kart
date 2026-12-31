@@ -32,6 +32,8 @@ were not all repeated with later ones.
 - [ ] 16:9 at 3x and 4x, and on a real screen
 - [x] Display settings in the F1 menu: window size, VSync, less input lag, show speed, kept for the next start (window, SDL and WebGPU drawn by the processor)
 - [ ] Display settings on a graphics card, a real Windows PC and a Mac
+- [x] No compiler left after the game is closed, ended by force or crashes while it compiles (Linux, window)
+- [ ] The same on Windows and a Mac
 - [x] Time Attack race with name entry
 - [x] Classic Bomberman match to its result; each of two pads moves its own bomber (software, headless)
 - [x] Classic Single Battle with four pads through a multitap (software, headless)

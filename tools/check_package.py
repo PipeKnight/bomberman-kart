@@ -13,7 +13,7 @@ import subprocess
 import sys
 import tempfile
 
-TESTS = ("ps2displaysettingstest", "ps2startsdltest", "ps2frameclocktest", "ps2uploadtest", "ps2drawsetuptest", "ps2flattest")  # the F1 page, starts without sound, its clock then, slow uploads, triangle set-up, flat shapes at 16:9
+TESTS = ("ps2displaysettingstest", "ps2startsdltest", "ps2frameclocktest", "ps2uploadtest", "ps2drawsetuptest", "ps2flattest", "ps2mipmaptest", "ps2exitcompilerstest")  # the F1 page, starts without sound, its clock then, slow uploads, triangle set-up, flat shapes at 16:9, smaller texture levels, compilers after the end
 
 
 def fixture():
@@ -94,7 +94,7 @@ def main():
                 raise SystemExit(f"{name}: exit {code}\n{text[-4000:]}")
         subprocess.run(["cmake", "--build", work / "build", "-j", str(args.jobs), "--target", "ps2padtest", *TESTS], check=True)
         for test in TESTS:
-            subprocess.run([work / f"build/{test}{desktop.EXE}"], cwd=work, check=True, timeout=300)
+            subprocess.run([work / f"build/{test}{desktop.EXE}", *(["--cpu"] if test == "ps2mipmaptest" else [])], cwd=work, check=True, timeout=300)  # no graphics card on GitHub
         print("Package: the runtime's own tests passed:", ", ".join(TESTS))
         for layout, pedals in (("classic", ""), ("racing-triggers", ""), ("wheel", ""), ("racing-triggers", desktop.PEDALS)):
             subprocess.run([work / ("build/ps2padtest" + desktop.EXE)], cwd=work, check=True, timeout=120, stdout=subprocess.DEVNULL,

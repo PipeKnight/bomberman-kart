@@ -119,3 +119,6 @@ rate-choice.patch
 picture-format.patch
 flat-shapes.patch
 f1-display-settings.patch
+window-size-format.patch
+mip-addresses.patch
+stop-compilers.patch

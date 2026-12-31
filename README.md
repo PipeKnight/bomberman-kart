@@ -114,6 +114,9 @@ The build tools for Linux systems without any come from [conda-forge](https://co
 package keeps its own licence. The [list of packages and the way to install them](tools/linux_tools.py) come from my
 [WRC: Rally Evolved](https://github.com/PipeKnight/wrc-rally-evolved) and [Initial D](https://github.com/PipeKnight/initial-d-special-stage) ports.
 
+How the graphics chip places smaller texture levels was measured on a console by TellowKrinkle, F0bes and refractionpcsx2
+([PCSX2 discussion 5604](https://github.com/PCSX2/pcsx2/discussions/5604)). Only the finding is used, no code.
+
 The button layouts of controllers that SDL does not know come from
 [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) at commit `70f82c2`, unchanged, under the
 [zlib licence](third_party/gamecontrollerdb/LICENSE).
