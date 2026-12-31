@@ -118,3 +118,4 @@ slow-seconds.patch
 rate-choice.patch
 picture-format.patch
 flat-shapes.patch
+f1-display-settings.patch

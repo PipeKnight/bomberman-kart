@@ -51,7 +51,8 @@ file in the folder `logs` says why.
 - **Linux:** `~/.local/share/BombermanKartRecomp`. **macOS:** `~/Library/Application Support/BombermanKartRecomp`. There `BOMBERMAN_KART_DATA` or `--data-dir` names another folder.
 - **RecompLauncher** chooses the folder itself.
 
-- **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, multitap, pictures a second, quit. A short note at the start says so.
+- **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, display settings, keys, multitap, pictures a second, quit. A short note at the start says so.
+- **Display settings** in F1 holds full screen, window size, VSync, less input lag and the speed in a corner. A change counts at once and is kept in `keys.ini`. With VSync off the picture may tear. *Less input lag* lets no picture wait to be drawn; it can cost speed on slow PCs. Until you choose, the game runs as before. `--vsync` and `--size` at the start win over the menu, which then says so.
 - **60 pictures a second:** off at first. The European game shows 50, and everything on the course is 17 % slower than the karts were made for. Choose 60 in that menu
   (from the next start) or with `--hz 60`. Clocks and time limits go on showing real seconds, the music keeps its speed, and saves work in both.
 - **16:9:** choose "Picture format: 16:9" in that menu, also while driving, or start with `--widescreen`. You see more of the course at both sides, and nothing is

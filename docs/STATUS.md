@@ -1,5 +1,15 @@
 # Bomberman Kart — development status
 
+## 2026-12-31 · Display settings in the F1 menu, for the next version
+
+- **A page "Display settings"** in the place of the line "Full screen": full screen, window size, VSync, less input lag, show speed. `keys.ini` keeps the choices. `PS2_WINDOW_SIZE`, `PS2_PRESENT_MODE` and `PS2_PICTURE_QUEUE` win over them, and the page then says so. RecompLauncher has a VSync setting. From my Battle Gear 3 port (4221b12), fitted to this game's longer menu.
+- **Less input lag** lets no finished list of drawing work wait for the drawing thread; before, up to two could. It is off at first. How much sooner a press shows was not measured with this game.
+- **Seen with real keys** in a window, in a race: through SDL with the software renderer, and through WebGPU with Vulkan drawn by the processor. Every line changed and was there again at the next start, the window took the new size at once, and settings from outside won and stayed locked. With less input lag on, quick save, quick load, full screen on and off and the menu went on without a hang.
+- **A fault of the page is repaired here:** `PS2_PICTURE_QUEUE` lost against a saved "less input lag".
+- **The check of `recomplauncher.json`** goes on while recomplauncher.com is down, and the tools for the AppImage come from releases that stay as they are. The finished AppImage is unpacked and compared with the files it was made from. From my Rumble Racing port (83eadb8, 6940504, 1fc59b5).
+
+Not tried: the page on a graphics card with this game, on a real Windows PC or on a Mac.
+
 ## 2026-12-30 · 16:9 for the next version
 
 The game's own Wide squeezes the race for a 16:9 television and stretches everything else. Now one number in unused memory makes every 3D view wider ([wide.py](../tools/wide.py)), and the

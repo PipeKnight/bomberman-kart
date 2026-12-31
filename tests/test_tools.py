@@ -386,6 +386,27 @@ class Player(unittest.TestCase):
             symbols.functions(named(fixture()), Path(temp) / "entries.txt")
             self.assertEqual((Path(temp) / "entries.txt").read_text(), "0x00100000\n")
 
+    def test_a_package_is_compared_with_what_it_was_made_from(self):
+        import package
+        with tempfile.TemporaryDirectory() as temp:
+            one, two = Path(temp) / "one", Path(temp) / "two"
+            for folder in (one, two):
+                (folder / "usr/share").mkdir(parents=True)
+                for name in ("AppRun", "usr/share/a.txt", "usr/share/b.txt"):
+                    (folder / name).write_text(name)
+                if os.name != "nt":  # Windows asks for a special right to make a link
+                    (folder / "link").symlink_to("usr/share/a.txt")
+            self.assertEqual(package.different(one, two), [])
+            (one / "usr/share/b.txt").write_text("other")
+            (two / "usr/more").write_text("")
+            expected = ["usr/more", "usr/share/b.txt"]
+            if os.name != "nt":
+                (one / "link").unlink()
+                (one / "link").write_text("AppRun")  # a file in the place of a link
+                (two / "AppRun").chmod(0o755)
+                expected = ["AppRun", "link", *expected]
+            self.assertEqual(package.different(one, two), expected)
+
     def test_an_interrupted_build_goes_on_with_another_cmake(self):
         import build
         with tempfile.TemporaryDirectory(prefix="build [2] ") as temp:

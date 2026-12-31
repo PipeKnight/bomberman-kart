@@ -13,7 +13,7 @@ import subprocess
 import sys
 import tempfile
 
-TESTS = ("ps2startsdltest", "ps2frameclocktest", "ps2uploadtest", "ps2drawsetuptest", "ps2flattest")  # starts without sound, its clock then, slow uploads, triangle set-up, flat shapes at 16:9
+TESTS = ("ps2displaysettingstest", "ps2startsdltest", "ps2frameclocktest", "ps2uploadtest", "ps2drawsetuptest", "ps2flattest")  # the F1 page, starts without sound, its clock then, slow uploads, triangle set-up, flat shapes at 16:9
 
 
 def fixture():

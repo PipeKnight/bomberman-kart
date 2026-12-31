@@ -64,6 +64,14 @@
         {"label": "50, as on the disc", "args": ["--hz", "50"]},
         {"label": "60, faster and smoother", "args": ["--hz", "60"]}
       ]
+    },
+    {
+      "id": "vsync", "label": "VSync", "in": "args",
+      "choices": [
+        {"label": "As set in the game's F1 menu", "args": []},
+        {"label": "On", "args": ["--vsync", "on"]},
+        {"label": "Off", "args": ["--vsync", "off"]}
+      ]
     }
   ],
   "saves": ["{data}/BombermanKart.ps2", "{data}/keys.ini"],
