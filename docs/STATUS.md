@@ -2,6 +2,9 @@
 
 ## 2026-12-31 · 1.0.3: the finished files
 
+[Version 1.0.3](https://github.com/PipeKnight/bomberman-kart/releases/tag/v1.0.3) was published on 31 December 2026 from `218e5d4`. I downloaded the public files once more: they are the ones
+checked here, and the public checksums are right.
+
 The signed packages of `218e5d4` ([build](https://github.com/PipeKnight/bomberman-kart/actions/runs/52976289223)). Tried here on Linux with my disc image:
 
 - **The packages** for all three systems hold the files of that commit and nothing else. The Windows program holds nothing compressed.
