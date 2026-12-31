@@ -386,6 +386,18 @@ class Player(unittest.TestCase):
             symbols.functions(named(fixture()), Path(temp) / "entries.txt")
             self.assertEqual((Path(temp) / "entries.txt").read_text(), "0x00100000\n")
 
+    def test_patches_say_which_files_are_new(self):
+        """git apply, as the build uses it, refuses a new file that a section with a git header calls an old one. The program "patch" does not, so a try with it proves nothing."""
+        for name in (ROOT / "patches/order.txt").read_text().splitlines():
+            old, git = "", False
+            for line in (ROOT / "patches" / name).read_text(encoding="utf-8").splitlines():
+                if line.startswith("diff "):
+                    git = line.startswith("diff --git ")
+                elif line.startswith("--- "):
+                    old = line.split()[1]
+                elif git and line.startswith("@@ -0,0 "):
+                    self.assertEqual(old, "/dev/null", name)
+
     def test_a_package_is_compared_with_what_it_was_made_from(self):
         import package
         with tempfile.TemporaryDirectory() as temp:

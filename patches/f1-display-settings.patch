@@ -16,7 +16,8 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
      # the speed of the game without a sound device (no game data): cmake --build build --target ps2frameclocktest
      add_executable(ps2frameclocktest EXCLUDE_FROM_ALL tests/frame_clock.cpp)
 diff --git a/host/display_settings.hpp b/host/display_settings.hpp
---- a/host/display_settings.hpp
+new file mode 100644
+--- /dev/null
 +++ b/host/display_settings.hpp
 @@ -0,0 +1,131 @@
 +// VSync, less input lag, the speed display and the window size: their values, what counts first, and what the quick menu says about them.
@@ -861,7 +862,8 @@ diff --git a/runtime/src/system.cpp b/runtime/src/system.cpp
  
  Rendered render_pending(bool surface, const std::function<void(const std::uint32_t *, std::uint32_t, std::uint32_t)> &copy,
 diff --git a/tests/display_settings.cpp b/tests/display_settings.cpp
---- a/tests/display_settings.cpp
+new file mode 100644
+--- /dev/null
 +++ b/tests/display_settings.cpp
 @@ -0,0 +1,65 @@
 +// VSync, less input lag, the speed display and the window size: values, what counts first, and the lines of the quick menu (host/display_settings.hpp). No window, no game data.
