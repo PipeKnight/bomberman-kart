@@ -15,8 +15,11 @@ After a player's report about another of my ports I looked for the same faults h
 - **A slow computer waits 30 minutes at most** for this step, not an hour. Until then the setup shows the picture of the race and the number of finished programs. Cut off
   after one minute for a test, the setup went on with the 50 programs finished so far and left nothing running; the next drive loaded them and compiled the others it needed.
 - **The log of a slow second** names what it waited for ([patch](../patches/slow-second-parts.patch)).
-- **Left out: reading the disc beside the game.** The image is read on the game's own thread, so a slow disc stops picture and sound. A patch of my other ports reads it in a thread of its own. With every
-  read 40 ms longer the stops fell from 21.2 to 0.8 seconds in all. With every read 700 ms longer the film at the start hung after 100 of 146 pictures, and no race was reached. So 1.0.3's behaviour stays.
+- **The disc is read beside the game** ([patch](../patches/disc-beside.patch), from my engine ps2nr, dfd8b2b). Until now the image was read on the game's own thread, so a slow disc stopped picture and sound.
+  Now a thread of its own reads it, and stays ahead in films, loading and music. The game sees the same as before and waits only if the bytes are still not there. Its test without game data is part of the
+  package check, also as on a busy computer.
+- **Not tried with this game yet.** An earlier form of the patch hung the film at the start: with every read 700 ms longer it stopped after 100 of 146 pictures, and no race was reached. So the film, a race
+  and a recording on a slow disc have to pass before a release.
 
 ## 2026-12-31 · 1.0.3: the finished files
 
