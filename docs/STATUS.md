@@ -10,6 +10,8 @@ Ctrl held at the start brings it back. An image that is not there or is another 
 - **Left out:** the steering wheel and the resolution with fewer threads, which I never tried in this game.
 - **Tests:** `tests/windows_folder.py` uses the window as a player would, with a made-up disc, and `tests/test_tools.py` checks that the program knows every option the window can give.
 - **Not tried yet:** the window by hand, and with the real disc.
+- **Auto in this window waits for the compiler** ([patch](../patches/auto-compiling.patch)). While vector programs were compiled, the game was slow, and Auto took that for a slow graphics card and stayed at 1x. Its test
+  without game data, `ps2autoscaletest`, is part of the package check. The limit it uses was measured in TOCA Race Driver 3, not in this game.
 
 ## 2027-01-01 · Every vector program before the first drive, and a setup that goes on (next version, not released)
 

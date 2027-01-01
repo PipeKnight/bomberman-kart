@@ -107,6 +107,7 @@ ripsnort, exoteric33, Stilgear and AsuraSerph (MIT) to that revision; each file 
 setup together with it ([together.py](tools/together.py)) comes from my [WRC 3](https://github.com/PipeKnight/wrc-3) port,
 the line for 16:9 in the menu from my Enthusia port,
 the start window on Windows ([StartWindow.cs](packaging/StartWindow.cs)) from my WRC II Extreme port,
+the rule that Auto resolution waits for the compiler ([auto-compiling.patch](patches/auto-compiling.patch)) from my TOCA Race Driver 3 port (61414bf) by way of WRC II Extreme,
 the search for vector programs ([vectors.py](tools/vectors.py)) from Kaido Battle 2 and Tokyo Xtreme Racer Zero,
 the driving keys and the note at the start from [WRC: Rally Evolved](https://github.com/PipeKnight/wrc-rally-evolved). Achievements use
 [rcheevos](https://github.com/RetroAchievements/rcheevos). MIT licence. No code comes from other Bomberman Kart

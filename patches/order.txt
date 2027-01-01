@@ -125,3 +125,4 @@ stop-compilers.patch
 slow-second-parts.patch
 vu1-prepare-programs.patch
 disc-beside.patch
+auto-compiling.patch
