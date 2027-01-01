@@ -1,5 +1,21 @@
 # Bomberman Kart — development status
 
+## 2027-01-01 · Every vector program before the first drive, and a setup that goes on (next version, not released)
+
+After a player's report about another of my ports I looked for the same faults here. Only one edition of the disc is accepted, so no edition was left out.
+
+- **The setup prepared 81 programs,** those of its unseen race. The boot program holds one module of vector code, and `tools/vectors.py` now finds 144 places in it where a program can start. They are 139
+  different programs. The setup compiles them all (`PS2_VU_PREPARE`, [patch](../patches/vu1-prepare-programs.patch)).
+- **Tried with the real disc on Linux, drawn by the processor:** the setup's step compiled 139, and its race over 7,000 pictures added none. With these the way into the first race, Tag Battle and Tandem Battle
+  compiled nothing.
+- **A gap in the search, found here:** the first form missed 11 programs of the first race. The code puts a place as a number into a register and jumps there. Now these places are found too.
+- **Not covered:** the other modes with the new set. On 28 December they compiled nothing with the 81 either.
+- **A failed preparation ended the setup,** so a computer that is too slow got no game. Now the setup says so and goes on, if the game draws a picture. With a real compiler step that always fails the
+  setup went on. At first that took 56 minutes, because the race went on without programs; now the race ends as soon as the runner gives up.
+- **The log of a slow second** names what it waited for ([patch](../patches/slow-second-parts.patch)).
+- **Left out: reading the disc beside the game.** The image is read on the game's own thread, so a slow disc stops picture and sound. A patch of my other ports reads it in a thread of its own. With every
+  read 40 ms longer the stops fell from 21.2 to 0.8 seconds in all. With every read 700 ms longer the film at the start hung after 100 of 146 pictures, and no race was reached. So 1.0.3's behaviour stays.
+
 ## 2026-12-31 · 1.0.3: the finished files
 
 [Version 1.0.3](https://github.com/PipeKnight/bomberman-kart/releases/tag/v1.0.3) was published on 31 December 2026 from `218e5d4`. I downloaded the public files once more: they are the ones

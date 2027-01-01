@@ -105,6 +105,7 @@ The runtime is [ps2-native-recomp](https://github.com/exoteric33/ps2-native-reco
 ripsnort, exoteric33, Stilgear and AsuraSerph (MIT) to that revision; each file names its source. Ending the parts of the
 setup together with it ([together.py](tools/together.py)) comes from my [WRC 3](https://github.com/PipeKnight/wrc-3) port,
 the line for 16:9 in the menu from my Enthusia port,
+the search for vector programs ([vectors.py](tools/vectors.py)) from Kaido Battle 2 and Tokyo Xtreme Racer Zero,
 the driving keys and the note at the start from [WRC: Rally Evolved](https://github.com/PipeKnight/wrc-rally-evolved). Achievements use
 [rcheevos](https://github.com/RetroAchievements/rcheevos). MIT licence. No code comes from other Bomberman Kart
 recompilation projects.

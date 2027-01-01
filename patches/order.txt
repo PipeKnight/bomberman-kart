@@ -122,3 +122,5 @@ f1-display-settings.patch
 window-size-format.patch
 mip-addresses.patch
 stop-compilers.patch
+slow-second-parts.patch
+vu1-prepare-programs.patch

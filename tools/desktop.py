@@ -25,6 +25,7 @@ import rates
 import symbols
 import tidy
 import together
+import vectors
 import wide
 
 TITLE = "Bomberman Kart"
@@ -239,8 +240,9 @@ def picture_reached(folder):
     return done[-1][0] if done else 0
 
 
-def warm(slot, command, compiler):
-    """Compile the vector programs. The software renderer draws only now and then, so no graphics card is needed."""
+def warm(slot, command, compiler, program=b""):
+    """Compile the vector programs: those of the boot program, and whatever else the unseen race starts. The software renderer draws only now and
+    then, so no graphics card is needed."""
     (slot / "vu").mkdir(exist_ok=True)
     env = environment(slot, compiler, "software")
     env.update(PS2_TEST_DRAW_EVERY="1000", PS2_VU_LIVE_PRIORITY="normal", PS2_VU_LIVE_JOBS="2")
@@ -255,19 +257,26 @@ def warm(slot, command, compiler):
                     presses += ["--press", line.split("#")[0].strip()]
         with tempfile.TemporaryDirectory(dir=slot) as temp:
             log = slot / f"warm-{name}.log"
+            todo = Path(temp) / "programs"
+            todo.mkdir()
+            for file, image in vectors.images(program) if name in ROUTES else ():
+                (todo / file).write_bytes(image)
 
             def look():  # minutes pass here on a slow computer; without a sign of life they look like a hang
                 nonlocal shown, reached, news
+                if "building failed" in log.read_text(errors="replace"):  # the runner compiles nothing more, and without programs the race would take an hour
+                    raise RuntimeError(f"A vector program could not be compiled; see {log}")
                 if name not in ROUTES or time.monotonic() - news < QUIET:
                     return
                 made = max(shown, programs_made(slot / "vu", log.read_text(errors="replace"), known))  # a library is uncounted for a moment
                 picture = max(reached, picture_reached(Path(temp)))
-                if (made, picture) != (shown, reached):  # how many programs there will be is not known before
+                if (made, picture) != (shown, reached):  # how many programs there will be is not known before: some starts are the same program
                     shown, reached, news = made, picture, time.monotonic()
                     progress(part + 0.22 * picture / frames, f"Playing the start of a race unseen, picture {picture} of {frames}, {made} vector programs ready")
             with log.open("wb") as stream:
                 watch([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt",
-                       "--frames", str(frames), *(["--frames-dir", temp, "--frame-every", "100"] if name in ROUTES else []), *presses], env, stream, look)
+                       "--frames", str(frames), *(["--frames-dir", temp, "--frame-every", "100"] if name in ROUTES else []), *presses],
+                      dict(env, PS2_VU_PREPARE=str(todo)) if name in ROUTES else env, stream, look)
             missed = (Path(temp) / "misses.txt").exists()
         text = log.read_text(errors="replace")
         if missed or f"stopped after {frames} frames" not in text or "frame limit reached" not in text:
@@ -323,6 +332,22 @@ def starts(slot, command, compiler):
     return "stopped after 1 frames" in log.read_text(errors="replace")
 
 
+def prepare(slot, command, compiler, program):
+    """warm(), but a computer that is too slow for it, or a compiler that fails, still gets its game: that compiles what is missing while it runs."""
+    try:
+        warm(slot, command, compiler, program)
+    except (RuntimeError, OSError, subprocess.SubprocessError) as error:
+        for rest in (slot / "vu").glob("work-*"):
+            shutil.rmtree(rest, ignore_errors=True)
+        if not starts(slot, command, compiler):  # a library that was cut short, or a game that cannot run at all
+            shutil.rmtree(slot / "vu", ignore_errors=True)
+            (slot / "vu").mkdir(exist_ok=True)
+            if not starts(slot, command, compiler):
+                raise
+        print(f"Not every vector program could be prepared: {error}\nThe setup goes on. The game compiles the rest while it runs, so it can stutter when something new "
+              "appears.", flush=True)
+
+
 def clean(args, slot, command, compiler):
     """Once for every finished setup. The game is ready already and stays so, whatever happens here."""
     note = slot / "tidied.txt"
@@ -364,7 +389,7 @@ def slot_for(base, elf):
     said = subprocess.check_output([compiler, "--version"], stdin=subprocess.DEVNULL)
     # without the lines that name the compiler's own folder: moved together with it, a finished build stays valid
     key.update(b"\n".join(line.strip() for line in said.splitlines() if not line.startswith((b"InstalledDir:", b"Configuration file:"))))
-    for name in ("build", "disc", "symbols", "rates", "wide", "desktop", "linux_tools"):
+    for name in ("build", "disc", "symbols", "rates", "wide", "desktop", "linux_tools", "vectors"):
         key.update((ROOT / f"tools/{name}.py").read_bytes())
     return base / key.hexdigest()[:20], compiler
 
@@ -436,7 +461,7 @@ def setup(args):
         raise RuntimeError("The game could not be built; the messages above say why")
     if (slot / "vu").exists():
         shutil.rmtree(slot / "vu")  # may hold a half-written library from an interrupted setup
-    warm(slot, runner_command(slot, info, image), compiler)
+    prepare(slot, runner_command(slot, info, image), compiler, (slot / "game" / program).read_bytes())
     if args.api != "software":
         warm_card(slot, runner_command(slot, info, image), compiler, args.api)
     files = [slot / RUNNER, slot / "game" / program, *(slot / "game").glob(rates.FILE), *(slot / "game").glob(wide.FILE), *(slot / "build").glob("*.dll"), *(slot / "vu").glob("*" + LIB)]

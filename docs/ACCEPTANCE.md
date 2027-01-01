@@ -70,6 +70,9 @@ were not all repeated with later ones.
 - [x] The game's own save with the card writer of 1.0.0: same pictures and same card as 0.1.2, but for the time of the save (software, no screen)
 - [x] Update from 1.0.2 to 1.0.3 on Linux and with the Windows EXE under Wine: memory card, keys and a quick save stay
 - [x] Whole setup from a real disc with the Windows EXE of 1.0.3 under Wine, and the move to another drive
+- [x] All vector programs of the boot program prepared by the setup; the first race, Tag and Tandem Battle compile none (Linux, software renderer, sources after 1.0.3)
+- [x] The setup goes on with a compiler that fails while it prepares vector programs (Linux, sources after 1.0.3)
+- [ ] A slow or sleeping disc drive without a stop of picture and sound
 - [ ] A real SteamOS, a Radeon card
 - [ ] The game set up and started on a real Windows PC and a Mac
 - [ ] RecompLauncher: 4 of 4 features on the published card (the hub's scale of 26 December 2026; up to 0.1.2 it is 3 of 4). [What is claimed](LAUNCHER.md) is tested without the launcher

@@ -667,6 +667,61 @@ class Player(unittest.TestCase):
                          [("0.75", "100", "3"), ("0.76", "200", "3"), ("0.76", "200", "4")])
         self.assertIn("4 vector programs ready\n", said.getvalue())
 
+    def test_the_setup_hands_over_every_vector_program(self):
+        """Made-up vector code in the form of a boot program: one module in two upload commands, and data that only looks like a command."""
+        import struct
+        idle, end, jump, call, back, branch, stop = (struct.pack("<II", low, 0x2FF | up) for low, up in (
+            (0x8000033C, 0), (0x8000033C, 1 << 30), (0x20 << 25, 0), (0x21 << 25, 0), (0x24 << 25 | 2 << 11, 0), (0x28 << 25, 0), (0x8000033C, 1 << 28)))
+        number = struct.pack("<II", 0x21 << 25, 0x2FF | 1 << 31)  # the lower half is a number, not a call
+        for_jump, no_jump = (struct.pack("<II", 8 << 25 | register << 16 | place, 0x2FF) for register, place in ((2, 80), (3, 90)))  # the jump goes by register 2
+        code = bytearray(idle * 300)
+        for place, one in ((2, end), (10, jump), (20, call), (30, back), (40, branch), (50, number), (60, stop), (70, for_jump), (71, no_jump), (299, end)):
+            code[place * 8:place * 8 + 8] = one
+        first = struct.pack("<I", 0x4A000000) + code[:2048] + bytes(4)  # 256 instructions at most in one command
+        second = struct.pack("<I", 0x4A000000 | 44 << 16 | 256) + code[2048:]
+        noise = struct.pack("<I", 0x4A000000 | 4 << 16) + bytes(range(1, 33))  # looks like a command, but holds no code
+        runner = """if True:
+            import os, pathlib, sys
+            todo, frames = os.environ.get("PS2_VU_PREPARE"), sys.argv[sys.argv.index("--frames") + 1]
+            if frames == "1":
+                assert todo is None
+                print("[vu-live +0.0s] loaded 6 compiled vector programs from 1 files in vu")
+            else:
+                files = sorted(pathlib.Path(todo).iterdir())
+                print("files", *(file.name for file in files), {file.stat().st_size for file in files})
+                print("[vu-live +9.1s] 6 new vector programs compiled in 9.0 s (4 with jump targets; generate 0.4, compile 8.1, link 0.5), switched in")
+            print(f"[ee] stopped after {frames} frames, 5 cycles: frame limit reached")
+            """
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()):
+            desktop.warm(Path(temp), [sys.executable, "-c", runner], "clang++", b"\x7fELF" + first + second + bytes(4) + noise + bytes(64))
+            self.assertIn("files 0_0000.bin 1_0020.bin 2_0060.bin 3_00B0.bin 4_0100.bin 5_01E8.bin 6_0280.bin {16384}", (Path(temp) / "warm-prepare.log").read_text())
+
+    def test_the_unseen_race_ends_when_nothing_can_be_compiled(self):
+        runner = "import time; print('[vu-live +0.5s] building failed twice: no more vector programs are built', flush=True); time.sleep(60)"
+        began = time.monotonic()
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(RuntimeError, "could not be compiled"):
+            desktop.warm(Path(temp), [sys.executable, "-c", runner], "clang++")
+        self.assertLess(time.monotonic() - began, 30)
+
+    def test_a_failed_preparation_does_not_end_the_setup(self):
+        """Finished libraries stay and are left out only if the game does not start with them. A game that never starts is still a failure."""
+        for how, error, working, left in (("too slow", subprocess.TimeoutExpired("ps2run", 3600), [True], ["one.so"]), ("no compiler", RuntimeError("made up"), [True], ["one.so"]),
+                                          ("a broken library", OSError("made up"), [False, True], []), ("a broken game", RuntimeError("made up"), [False, False], None)):
+            with self.subTest(how), tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said:
+                vu = Path(temp) / "vu"
+                (vu / "work-1").mkdir(parents=True)
+                (vu / "one.so").write_text("")
+                with mock.patch.object(desktop, "warm", side_effect=error), mock.patch.object(desktop, "starts", side_effect=working):
+                    if left is None:
+                        with self.assertRaisesRegex(RuntimeError, "made up"):
+                            desktop.prepare(Path(temp), [], "clang++", b"")
+                        continue
+                    desktop.prepare(Path(temp), [], "clang++", b"")
+                self.assertEqual([file.name for file in vu.iterdir()], left)
+                self.assertIn("The setup goes on.", said.getvalue())
+        text = (ROOT / "tools/desktop.py").read_text(encoding="utf-8")
+        self.assertEqual(len(re.findall(r"(?<!def )\bwarm\(", text.replace("warm(), but", ""))), 1)  # nobody calls it without prepare()
+
     def test_a_program_that_never_ends_is_stopped(self):
         with tempfile.TemporaryFile() as stream, self.assertRaises(subprocess.TimeoutExpired):
             desktop.watch([sys.executable, "-c", "import time; time.sleep(60)"], None, stream, lambda: None, timeout=1)
