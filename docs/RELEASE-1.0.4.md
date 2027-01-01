@@ -3,7 +3,7 @@
 ### Changes since 1.0.3
 
 - **All vector programs are ready before you drive.** These small programs work out the shapes of the picture. Until now the setup prepared the 81 that one race uses. A course or mode that needed another one could stutter while it was compiled. Now the setup finds them in the game's own program and prepares 139. That makes the setup a little longer.
-- **A setup that cannot prepare them goes on.** On a very slow PC, or when the compiler failed in this step, the setup ended and there was no game. Now it says so, and the game compiles the rest while it runs.
+- **A setup that cannot prepare them goes on.** On a very slow PC, or when the compiler failed in this step, the setup ended and there was no game. Now a slow PC may take as long as it needs. If nothing moves any more, the setup says so and goes on, and the game compiles the rest while it runs.
 - **A slow drive holds the game up less.** The disc image is now read beside the game, and ahead of it in films, loading and music.
 - **The log says what a slow second waited for:** the disc, the graphics card, the sound or the window. That helps me with your reports.
 

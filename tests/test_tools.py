@@ -708,6 +708,38 @@ class Player(unittest.TestCase):
             with self.assertRaisesRegex(subprocess.TimeoutExpired, "after 1 seconds"):
                 desktop.warm(Path(temp), [sys.executable, "-c", "import time; time.sleep(60)"], "clang++")
 
+    def test_a_slow_race_is_not_given_up_while_it_goes_on(self):
+        """A made-up game on a made-up clock draws the 100th, 200th ... picture every 100 seconds: more than two hours in all, or it stands still after the fifth."""
+        from types import SimpleNamespace
+        for last in (70, 5):
+            clock = [0]
+
+            @contextlib.contextmanager
+            def started(command, stdout, **options):
+                command = [str(part) for part in command]
+                pictures = Path(command[command.index("--frames-dir") + 1]) if "--frames-dir" in command else None
+
+                def wait(seconds):
+                    clock[0] += seconds
+                    if pictures and clock[0] < 7300:
+                        if clock[0] % 100 == 0 and clock[0] // 100 <= last:
+                            (pictures / f"frame_{clock[0]:05}.ppm").write_text("")
+                        raise subprocess.TimeoutExpired("ps2run", seconds)
+                    line = "] 4 new vector programs compiled in 9.0 s\nstopped after 7000" if pictures else "] loaded 4 compiled vector programs from vu\nstopped after 1"
+                    stdout.write(f"{line} frames, 5 cycles: frame limit reached\n".encode())
+                    return 0
+                yield SimpleNamespace(wait=wait)
+            with self.subTest(last), tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said, \
+                    mock.patch.object(desktop.together, "started", started), mock.patch.object(desktop, "time", SimpleNamespace(monotonic=lambda: clock[0])):
+                if last == 70:
+                    desktop.warm(Path(temp), ["ps2run"], "clang++")
+                    self.assertGreaterEqual(clock[0], 7300)
+                    self.assertIn("4 vector programs ready\n", said.getvalue())
+                else:
+                    with self.assertRaises(subprocess.TimeoutExpired):
+                        desktop.warm(Path(temp), ["ps2run"], "clang++")
+                    self.assertTrue(500 + desktop.PREPARING <= clock[0] <= 520 + desktop.PREPARING, clock[0])
+
     def test_a_failed_preparation_does_not_end_the_setup(self):
         """Finished libraries stay and are left out only if the game does not start with them. A game that never starts is still a failure."""
         for how, error, working, left in (("too slow", subprocess.TimeoutExpired("ps2run", 3600), [True], ["one.so"]), ("no compiler", RuntimeError("made up"), [True], ["one.so"]),
@@ -724,7 +756,7 @@ class Player(unittest.TestCase):
                     desktop.prepare(Path(temp), [], "clang++", b"")
                 self.assertEqual([file.name for file in vu.iterdir()], left)
                 self.assertIn("The setup goes on.", said.getvalue())
-                self.assertEqual("it took longer than 30 minutes" in said.getvalue(), how == "too slow")
+                self.assertEqual("nothing new came for 30 minutes" in said.getvalue(), how == "too slow")
         text = (ROOT / "tools/desktop.py").read_text(encoding="utf-8")
         self.assertEqual(len(re.findall(r"(?<!def )\bwarm\(", text.replace("warm(), but", ""))), 1)  # nobody calls it without prepare()
 

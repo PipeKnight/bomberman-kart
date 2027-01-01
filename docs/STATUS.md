@@ -12,8 +12,9 @@ After a player's report about another of my ports I looked for the same faults h
 - **Not covered:** the other modes with the new set. On 28 December they compiled nothing with the 81 either.
 - **A failed preparation ended the setup,** so a computer that is too slow got no game. Now the setup says so and goes on, if the game draws a picture. With a real compiler step that always fails the
   setup went on. At first that took 56 minutes, because the race went on without programs; now the race ends as soon as the runner gives up.
-- **A slow computer waits 30 minutes at most** for this step, not an hour. Until then the setup shows the picture of the race and the number of finished programs. Cut off
-  after one minute for a test, the setup went on with the 50 programs finished so far and left nothing running; the next drive loaded them and compiled the others it needed.
+- **A slow computer may take as long as it needs** for this step, as long as something moves. Only after 30 minutes without a new picture, program or line in the log does the setup go on without the rest.
+  Before, the whole step had an hour and then ended the setup. Tested with a made-up game on a made-up clock. Cut off after one minute with the real game, the setup went on with the 50 programs finished so
+  far and left nothing running; the next drive loaded them and compiled the others it needed.
 - **The log of a slow second** names what it waited for ([patch](../patches/slow-second-parts.patch)).
 - **The disc is read beside the game** ([patch](../patches/disc-beside.patch), from my engine ps2nr, dfd8b2b). Until now the image was read on the game's own thread, so a slow disc stopped picture and sound.
   Now a thread of its own reads it, and stays ahead in films, loading and music. The game sees the same as before and waits only if the bytes are still not there. Its test without game data is part of the

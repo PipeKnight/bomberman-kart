@@ -37,7 +37,7 @@ LIB = ".dll" if os.name == "nt" else ".dylib" if sys.platform == "darwin" else "
 # classic modes needed in my tests; up to frame 10600 it needs no others.
 ROUTES = {"prepare": 7000}
 QUIET = 5  # seconds without news before the setup says how far a long step is
-PREPARING = 30 * 60  # seconds for the vector programs; the slowest whole preparation took 10 minutes, on a very busy server. The game compiles what is missing
+PREPARING = 30 * 60  # seconds without a new picture, program or log line before the setup goes on without the rest of the vector programs
 # Trigger travel in the racing layout. plPadInterrupt makes steps of 8 out of the pressures 8 to 135: 0 to 15 for the accelerator, which
 # moves the kart from step 8 on, but only the lowest two bits of the step for the brake. Its strength therefore starts again at 40.
 PEDALS = "72-128,16-39"
@@ -203,17 +203,21 @@ def environment(slot, compiler, api="auto"):
 
 
 def watch(command, env, stream, look, timeout=3600):
-    """together.run() that calls look() once a second while the program runs."""
+    """together.run() that calls look() once a second while the program runs. However long that takes, it is given up only after this many seconds in
+    which the log did not grow and look() returned the same: a slow computer gets there as well."""
     with together.started(command, env=env, stdout=stream, stderr=subprocess.STDOUT) as part:
-        end = time.monotonic() + timeout
+        seen, since = None, time.monotonic()
         while True:
             try:
                 status = part.wait(1)
                 break
             except subprocess.TimeoutExpired:
-                if time.monotonic() > end:
-                    raise subprocess.TimeoutExpired(command[0], timeout) from None
-            look()
+                pass
+            now = look(), os.fstat(stream.fileno()).st_size
+            if now != seen:
+                seen, since = now, time.monotonic()
+            elif time.monotonic() - since > timeout:
+                raise subprocess.TimeoutExpired(command[0], timeout)
     if status:
         raise subprocess.CalledProcessError(status, command[0])
 
@@ -268,12 +272,13 @@ def warm(slot, command, compiler, program=b""):
                 if "building failed" in log.read_text(errors="replace"):  # the runner compiles nothing more, and without programs the race would take an hour
                     raise RuntimeError(f"A vector program could not be compiled; see {log}")
                 if name not in ROUTES or time.monotonic() - news < QUIET:
-                    return
+                    return shown, reached
                 made = max(shown, programs_made(slot / "vu", log.read_text(errors="replace"), known))  # a library is uncounted for a moment
                 picture = max(reached, picture_reached(Path(temp)))
                 if (made, picture) != (shown, reached):  # how many programs there will be is not known before: some starts are the same program
                     shown, reached, news = made, picture, time.monotonic()
                     progress(part + 0.22 * picture / frames, f"Playing the start of a race unseen, picture {picture} of {frames}, {made} vector programs ready")
+                return shown, reached
             with log.open("wb") as stream:
                 watch([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt",
                        "--frames", str(frames), *(["--frames-dir", temp, "--frame-every", "100"] if name in ROUTES else []), *presses],
@@ -326,8 +331,8 @@ def starts(slot, command, compiler):
     log = slot / "warm-start.log"
     try:
         with tempfile.TemporaryDirectory(dir=slot, ignore_cleanup_errors=True) as temp, log.open("wb") as stream:
-            together.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--frames", "1"],
-                         env=environment(slot, compiler, "software"), stdout=stream, stderr=subprocess.STDOUT, timeout=600)
+            watch([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--frames", "1"],
+                  environment(slot, compiler, "software"), stream, lambda: None, timeout=600)
     except (OSError, subprocess.SubprocessError):
         return False
     return "stopped after 1 frames" in log.read_text(errors="replace")
@@ -345,7 +350,7 @@ def prepare(slot, command, compiler, program):
             (slot / "vu").mkdir(exist_ok=True)
             if not starts(slot, command, compiler):
                 raise
-        why = f"it took longer than {PREPARING // 60} minutes" if isinstance(error, subprocess.TimeoutExpired) else error
+        why = f"nothing new came for {PREPARING // 60} minutes" if isinstance(error, subprocess.TimeoutExpired) else error
         print(f"Not every vector program could be prepared: {why}\nThe setup goes on. The game compiles the rest while it runs, so it can stutter when something new "
               "appears.", flush=True)
 
