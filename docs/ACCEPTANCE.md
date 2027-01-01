@@ -72,7 +72,22 @@ were not all repeated with later ones.
 - [x] Whole setup from a real disc with the Windows EXE of 1.0.3 under Wine, and the move to another drive
 - [x] All vector programs of the boot program prepared by the setup; the first race, Tag and Tandem Battle compile none (Linux, software renderer, sources after 1.0.3)
 - [x] The setup goes on with a compiler that fails while it prepares vector programs (Linux, sources after 1.0.3)
-- [ ] The disc read beside the game on a slow drive: the film at the start to its end, a race, and a recording that repeats
 - [ ] A real SteamOS, a Radeon card
 - [ ] The game set up and started on a real Windows PC and a Mac
 - [ ] RecompLauncher: 4 of 4 features on the published card (the hub's scale of 26 December 2026; up to 0.1.2 it is 3 of 4). [What is claimed](LAUNCHER.md) is tested without the launcher
+
+## Before 1.0.4, with the finished files and the real disc
+
+What changed since 1.0.3 and is not proven yet. None of it needs a graphics card.
+
+- [ ] **The disc read beside the game** ([patch](../patches/disc-beside.patch)). From power-on through the film at the start into the first race, with `PS2_DISC_BESIDE` 0 and 1 and on a made-up slow disk
+  (`PS2_TEST_SLOW_DISC=700,5`): all 146 pictures of the film, the race reached, the same pictures and the same sound. Then a drive in a window on the slow disk, and its recording repeated without it.
+  If the film hangs as it did with an earlier form, the patch stays out of 1.0.4, and the release text loses its line.
+- [ ] **The setup of the finished package**: 139 vector programs made, none added by the unseen race, and nothing compiled in a Grand Prix race, Speed, Battle, Time Attack, Random Challenge, a
+  Challenge Game, and a four-player race. Tag and Tandem Battle did this with the sources.
+- [ ] **At 50 as before:** the recorded Grand Prix race gives the sound and the pictures of 1.0.3.
+- [ ] **The Windows EXE under Wine:** it takes the real `.iso` and `.bin` in the start window and refuses another game; a whole setup; each setting of the window reaches the game.
+- [ ] **The update from 1.0.3** on Linux and under Wine: memory card, `keys.ini`, a quick save and the remembered disc image stay, and the window shows that image.
+- [ ] The files against the commit, their checksums, every setting of the RecompLauncher profile, and the three refused second starts.
+
+On a graphics card, as soon as there is one: a race at 60 in a window, and the F1 menu while driving. The graphics code got only timers for the log since 1.0.3.

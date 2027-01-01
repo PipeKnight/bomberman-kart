@@ -1,5 +1,16 @@
 # Bomberman Kart — development status
 
+## 2027-01-01 · A start window with settings on Windows (next version, not released)
+
+Started without options, the Windows program now shows one window instead of the choice of a file: disc image, full screen, picture format, resolution, pictures a second, VSync, controls, players and
+graphics interface. It remembers them in `start.txt` in the game's folder. "As set in the F1 menu" gives no option, so the choice in the game's menu counts. The window can be switched off; `--settings` or
+Ctrl held at the start brings it back. An image that is not there or is another game is named in the window, which stays open. Starts with options, and so those from RecompLauncher, never show it.
+
+- **From my WRC II Extreme port** (e14a55c): `packaging/StartWindow.cs`, with one change, because this game also takes `.bin` images. 16:9, 50 or 60 and the multitap are this game's own additions.
+- **Left out:** the steering wheel and the resolution with fewer threads, which I never tried in this game.
+- **Tests:** `tests/windows_folder.py` uses the window as a player would, with a made-up disc, and `tests/test_tools.py` checks that the program knows every option the window can give.
+- **Not tried yet:** the window by hand, and with the real disc.
+
 ## 2027-01-01 · Every vector program before the first drive, and a setup that goes on (next version, not released)
 
 After a player's report about another of my ports I looked for the same faults here. Only one edition of the disc is accepted, so no edition was left out.

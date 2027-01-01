@@ -272,6 +272,24 @@ class Player(unittest.TestCase):
             self.assertIn(flag, options)
             self.assertIn(flag, windows)
 
+    def test_every_choice_of_the_start_window_is_an_option(self):
+        import shlex
+        lists = re.findall(r"new StartWindow\.Setting\((.*?)\)[,)]", (ROOT / "packaging/Launcher.cs").read_text(encoding="utf-8"), re.S)
+        self.assertEqual(len(lists), 8)
+        for setting in lists:
+            choices = [(c + "|").split("|")[:2] for c in re.findall(r'"([^"]*)"', setting)[2:]]
+            self.assertEqual([options for _, options in choices].count(""), 1, setting)
+            self.assertEqual(choices[0][1], "", "the first choice is the one of a new player")
+            for name, options in choices:
+                with mock.patch.object(sys, "argv", ["desktop.py", "--inspect-disc", "--disc", "nothing.iso", *shlex.split(options)]), contextlib.redirect_stderr(io.StringIO()) as said:
+                    try:  # a wrong option ends with 2, a missing image does not
+                        code = desktop.main()
+                    except SystemExit as end:
+                        code = end.code
+                    except OSError:
+                        code = 1
+                self.assertNotEqual(code, 2, f"{name}: {said.getvalue()}")
+
     def test_launcher_goes_straight_to_the_game(self):
         start = json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))["start"]
         self.assertEqual(start["opens"], "game")
