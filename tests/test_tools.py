@@ -703,6 +703,11 @@ class Player(unittest.TestCase):
             desktop.warm(Path(temp), [sys.executable, "-c", runner], "clang++")
         self.assertLess(time.monotonic() - began, 30)
 
+    def test_the_unseen_race_has_a_limit(self):
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()), mock.patch.object(desktop, "PREPARING", 1):
+            with self.assertRaisesRegex(subprocess.TimeoutExpired, "after 1 seconds"):
+                desktop.warm(Path(temp), [sys.executable, "-c", "import time; time.sleep(60)"], "clang++")
+
     def test_a_failed_preparation_does_not_end_the_setup(self):
         """Finished libraries stay and are left out only if the game does not start with them. A game that never starts is still a failure."""
         for how, error, working, left in (("too slow", subprocess.TimeoutExpired("ps2run", 3600), [True], ["one.so"]), ("no compiler", RuntimeError("made up"), [True], ["one.so"]),
@@ -719,6 +724,7 @@ class Player(unittest.TestCase):
                     desktop.prepare(Path(temp), [], "clang++", b"")
                 self.assertEqual([file.name for file in vu.iterdir()], left)
                 self.assertIn("The setup goes on.", said.getvalue())
+                self.assertEqual("it took longer than 30 minutes" in said.getvalue(), how == "too slow")
         text = (ROOT / "tools/desktop.py").read_text(encoding="utf-8")
         self.assertEqual(len(re.findall(r"(?<!def )\bwarm\(", text.replace("warm(), but", ""))), 1)  # nobody calls it without prepare()
 

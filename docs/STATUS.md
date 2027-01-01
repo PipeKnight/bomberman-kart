@@ -12,6 +12,8 @@ After a player's report about another of my ports I looked for the same faults h
 - **Not covered:** the other modes with the new set. On 28 December they compiled nothing with the 81 either.
 - **A failed preparation ended the setup,** so a computer that is too slow got no game. Now the setup says so and goes on, if the game draws a picture. With a real compiler step that always fails the
   setup went on. At first that took 56 minutes, because the race went on without programs; now the race ends as soon as the runner gives up.
+- **A slow computer waits 30 minutes at most** for this step, not an hour. Until then the setup shows the picture of the race and the number of finished programs. Cut off
+  after one minute for a test, the setup went on with the 50 programs finished so far and left nothing running; the next drive loaded them and compiled the others it needed.
 - **The log of a slow second** names what it waited for ([patch](../patches/slow-second-parts.patch)).
 - **Left out: reading the disc beside the game.** The image is read on the game's own thread, so a slow disc stops picture and sound. A patch of my other ports reads it in a thread of its own. With every
   read 40 ms longer the stops fell from 21.2 to 0.8 seconds in all. With every read 700 ms longer the film at the start hung after 100 of 146 pictures, and no race was reached. So 1.0.3's behaviour stays.

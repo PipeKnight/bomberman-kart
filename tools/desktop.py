@@ -37,6 +37,7 @@ LIB = ".dll" if os.name == "nt" else ".dylib" if sys.platform == "darwin" else "
 # classic modes needed in my tests; up to frame 10600 it needs no others.
 ROUTES = {"prepare": 7000}
 QUIET = 5  # seconds without news before the setup says how far a long step is
+PREPARING = 30 * 60  # seconds for the vector programs; the slowest whole preparation took 10 minutes, on a very busy server. The game compiles what is missing
 # Trigger travel in the racing layout. plPadInterrupt makes steps of 8 out of the pressures 8 to 135: 0 to 15 for the accelerator, which
 # moves the kart from step 8 on, but only the lowest two bits of the step for the brake. Its strength therefore starts again at 40.
 PEDALS = "72-128,16-39"
@@ -211,7 +212,7 @@ def watch(command, env, stream, look, timeout=3600):
                 break
             except subprocess.TimeoutExpired:
                 if time.monotonic() > end:
-                    raise
+                    raise subprocess.TimeoutExpired(command[0], timeout) from None
             look()
     if status:
         raise subprocess.CalledProcessError(status, command[0])
@@ -276,7 +277,7 @@ def warm(slot, command, compiler, program=b""):
             with log.open("wb") as stream:
                 watch([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt",
                        "--frames", str(frames), *(["--frames-dir", temp, "--frame-every", "100"] if name in ROUTES else []), *presses],
-                      dict(env, PS2_VU_PREPARE=str(todo)) if name in ROUTES else env, stream, look)
+                      dict(env, PS2_VU_PREPARE=str(todo)) if name in ROUTES else env, stream, look, PREPARING)
             missed = (Path(temp) / "misses.txt").exists()
         text = log.read_text(errors="replace")
         if missed or f"stopped after {frames} frames" not in text or "frame limit reached" not in text:
@@ -344,7 +345,8 @@ def prepare(slot, command, compiler, program):
             (slot / "vu").mkdir(exist_ok=True)
             if not starts(slot, command, compiler):
                 raise
-        print(f"Not every vector program could be prepared: {error}\nThe setup goes on. The game compiles the rest while it runs, so it can stutter when something new "
+        why = f"it took longer than {PREPARING // 60} minutes" if isinstance(error, subprocess.TimeoutExpired) else error
+        print(f"Not every vector program could be prepared: {why}\nThe setup goes on. The game compiles the rest while it runs, so it can stutter when something new "
               "appears.", flush=True)
 
 
