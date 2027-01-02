@@ -86,7 +86,8 @@ What changed since 1.0.3 and is not proven yet. None of it needs a graphics card
 - [x] Battle Race and Time Attack give the same pictures as with 1.0.3 (both differ from their recordings of 23 December)
 - [x] **At 50 as before:** the recorded Grand Prix race gives the sound and the cycles of 1.0.3 and the recorded pictures
 - [ ] **The Windows EXE under Wine:** it takes the real `.iso` and `.bin` in the start window and refuses another game; a whole setup; each setting of the window reaches the game.
-- [ ] **The update from 1.0.3** on Linux and under Wine: memory card, `keys.ini`, a quick save and the remembered disc image stay, and the window shows that image.
-- [ ] The files against the commit, their checksums, every setting of the RecompLauncher profile, and the three refused second starts.
+- [x] **The update from 1.0.3** on Linux: memory card, `keys.ini` and a quick save stay, and the quick save loads
+- [ ] The update from 1.0.3 with the Windows EXE: the same, and the start window shows the remembered disc image
+- [x] The files against the commit, their checksums, every setting of the RecompLauncher profile, and the three refused second starts.
 
 On a graphics card, as soon as there is one: a race at 60 in a window, and the F1 menu while driving. The graphics code got only timers for the log and the new rule for Auto since 1.0.3. Auto needs a card too. `tests/pc_check.py` does this on Windows, together with the setup from the real disc.

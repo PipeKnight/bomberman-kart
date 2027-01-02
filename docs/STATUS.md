@@ -4,6 +4,13 @@
 
 The changes are described in the next two sections and the [release text](RELEASE-1.0.4.md), the open checks in [ACCEPTANCE](ACCEPTANCE.md). No real disc was tried with the Windows program of this version: the new server has no Wine.
 
+Checked with the finished, signed files of `35b58df`, on Linux, drawn by the processor:
+
+- **The packages** for all three systems hold the files of that commit and nothing else. The Windows program holds nothing compressed. The AppImage takes the real disc and refuses another file.
+- **Over 1.0.3:** the setup took 12 minutes, made 139 vector programs and deleted the former build; asked again, it was done in a second. The memory card, `keys.ini` with a changed key, and a quick save stayed the same byte for
+  byte, the game starts, and the quick save of 1.0.2 loads.
+- **RecompLauncher's part:** the setup step and a start with every setting of the profile. Three kinds of second start during a game were refused.
+
 ## 2027-01-01 · A start window with settings on Windows (for 1.0.4)
 
 Started without options, the Windows program now shows one window instead of the choice of a file: disc image, full screen, picture format, resolution, pictures a second, VSync, controls, players and
