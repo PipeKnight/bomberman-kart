@@ -1,5 +1,11 @@
 # Bomberman Kart — development status
 
+## 2027-01-02 · Strict VSync, for the version after 1.0.4
+
+VSync in F1 now goes off, on, strict ([patch](../patches/strict-vsync.patch), from my engine ps2nr, 731d69c). Strict shows every picture in its turn, for a system that tears with "on" as well. The menu offers it only where the two differ.
+`--vsync on`, which the start window and RecompLauncher use, has always worked like strict, so nothing changes there. I corrected one line: with VSync switched off from outside, the log would have said that this was ignored.
+All patches apply to clean sources, and the test of the settings passes. **Not tried in the game yet,** and nobody knows yet whether it ends such tearing.
+
 ## 2027-01-02 · 1.0.4
 
 The changes are described in the next two sections and the [release text](RELEASE-1.0.4.md), the open checks in [ACCEPTANCE](ACCEPTANCE.md). No real disc was tried with the Windows program of this version: the new server has no Wine.

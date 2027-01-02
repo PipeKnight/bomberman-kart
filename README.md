@@ -52,7 +52,7 @@ file in the folder `logs` says why.
 - **RecompLauncher** chooses the folder itself.
 
 - **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, display settings, keys, multitap, pictures a second, quit. A short note at the start says so.
-- **Display settings** in F1 holds full screen, window size, VSync, less input lag and the speed in a corner. A change counts at once and is kept in `keys.ini`. With VSync off the picture may tear. *Less input lag* lets no picture wait to be drawn; it can cost speed on slow PCs. Until you choose, the game runs as before. `--vsync` and `--size` at the start win over the menu, which then says so.
+- **Display settings** in F1 holds full screen, window size, VSync, less input lag and the speed in a corner. A change counts at once and is kept in `keys.ini`. With VSync off the picture may tear. If it tears with VSync on too, try *strict*, which the menu offers where it makes a difference: every picture waits its turn, with a little more delay. *Less input lag* lets no picture wait to be drawn; it can cost speed on slow PCs. Until you choose, the game runs as before. `--vsync` and `--size` at the start win over the menu, which then says so.
 - **60 pictures a second:** off at first. The European game shows 50, and everything on the course is 17 % slower than the karts were made for. Choose 60 in that menu
   (from the next start) or with `--hz 60`. Clocks and time limits go on showing real seconds, the music keeps its speed, and saves work in both.
 - **16:9:** choose "Picture format: 16:9" in that menu, also while driving, or start with `--widescreen`. You see more of the course at both sides, and nothing is
@@ -108,6 +108,7 @@ setup together with it ([together.py](tools/together.py)) comes from my [WRC 3](
 the line for 16:9 in the menu from my Enthusia port,
 the start window on Windows ([StartWindow.cs](packaging/StartWindow.cs)) from my WRC II Extreme port,
 the rule that Auto resolution waits for the compiler ([auto-compiling.patch](patches/auto-compiling.patch)) from my TOCA Race Driver 3 port (61414bf) by way of WRC II Extreme,
+strict VSync ([strict-vsync.patch](patches/strict-vsync.patch)) from my engine ps2nr (731d69c),
 the search for vector programs ([vectors.py](tools/vectors.py)) from Kaido Battle 2 and Tokyo Xtreme Racer Zero,
 the driving keys and the note at the start from [WRC: Rally Evolved](https://github.com/PipeKnight/wrc-rally-evolved). Achievements use
 [rcheevos](https://github.com/RetroAchievements/rcheevos). MIT licence. No code comes from other Bomberman Kart
