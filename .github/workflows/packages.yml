@@ -45,6 +45,15 @@ jobs:
           python-version: "3.12"
       - name: Test the disc reader and the player's options
         run: python -B -m unittest discover -s tests
+      - name: Test the setup's temporary folder and that Python 3.9 has all that the player's scripts use
+        run: |
+          python -B tests/scratch_folder.py
+          python -B tests/player_python.py
+      - name: Check the choice of the folder (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 10
+        shell: cmd
+        run: powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File tests\game_folder.ps1
       - name: Check the input that the Windows program hands on
         if: runner.os == 'Windows'
         run: python -B tests/windows_launcher.py
@@ -120,7 +129,13 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $tools = "$env:RUNNER_TEMP\bk-data\cache\portable"
           "$tools\llvm-mingw\bin", "$tools\cmake\bin", "$tools\ninja", "$tools\python" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
-      - name: Build and run the packaged runtime with a made-up program
+      - name: Build and run the packaged runtime with a made-up program, using Apple's own Python (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          /usr/bin/python3 --version
+          /usr/bin/python3 -B tools/check_package.py local/check/support
+      - name: Build and run the packaged runtime with a made-up program (Linux, Windows)
+        if: runner.os != 'macOS'
         run: |
           python -c "import os, sys; print(sys.executable); assert os.name != 'nt' or 'bk-data' in sys.executable"
           python -B tools/check_package.py local/check/support

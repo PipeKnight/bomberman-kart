@@ -34,8 +34,8 @@ Graphics 4400) and older have neither. There the processor draws the picture fro
 | System | File | Needed first |
 | --- | --- | --- |
 | Windows x64 | `BombermanKart-Windows-x64.exe`, or `BombermanKart-Easy-Setup-Windows-x64.zip` for RecompLauncher | nothing; the first start downloads the build tools |
-| Linux x64 | `BombermanKart-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+ and curl; the first start downloads the build tools if the system lacks them |
-| macOS 15 or later, Apple Silicon | `BombermanKart-macOS-arm64.dmg`, or the `.zip` for RecompLauncher | Python 3.10+, Clang, CMake, Ninja, SDL2, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
+| Linux x64 | `BombermanKart-Linux-x64.AppImage` or `.tar.gz` | Python 3.9+ and curl; the first start downloads the build tools if the system lacks them |
+| macOS 15 or later, Apple Silicon | `BombermanKart-macOS-arm64.dmg`, or the `.zip` for RecompLauncher | Xcode's command line tools, which bring Clang and Python (3.9 is enough), and CMake, Ninja and SDL2, for example `brew install cmake ninja sdl2` |
 
 Start it and choose your disc image. The first start builds the game, which took 6 to 14 minutes in most of my tests, 26 on a busy server, and needs about 750 MB, on Windows 2.5 GB.
 What only the setup needed is deleted afterwards: about 0.5 GB stay on Windows, and 40 MB plus the build tools on Linux.
@@ -47,7 +47,7 @@ file in the folder `logs` says why.
 
 - **Windows:** a window asks for the disc image and the settings; switched off, it comes back with `--settings` or Ctrl held at the start. The first start also asks for the folder, shows the free space of the drive and suggests `BombermanKartRecomp` beside the program. If you have played an older
   version, its folder stays in use: `%LOCALAPPDATA%\BombermanKartRecomp`. To move it, hold Shift while you start the program, or start it with `--move`. A small file `BombermanKartRecomp.txt`
-  in `%LOCALAPPDATA%` only notes the folder, so that a newer program finds it. `--where` lists where everything is.
+  in `%LOCALAPPDATA%` only notes the folder, so that a newer program finds it. `--where` lists where everything is. The folder of another of my ports is refused, and so is a place inside it: if that game were moved or deleted later, this one's memory card would go with it.
 - **Linux:** `~/.local/share/BombermanKartRecomp`. **macOS:** `~/Library/Application Support/BombermanKartRecomp`. There `BOMBERMAN_KART_DATA` or `--data-dir` names another folder.
 - **RecompLauncher** chooses the folder itself.
 
@@ -63,6 +63,7 @@ file in the folder `logs` says why.
   swaps them. If a pad has an X-input mode, that one is always known.
 - A controller that comes back after an empty battery or a loose cable belongs to the same player as before. F1, Change keys, Gamepad buttons,
   Controllers lets the players change them.
+- **The screen stays awake** while you play. Minimized, or after five minutes without input in the F1 menu, it may go to sleep as usual.
 - **On Windows the start window** has full screen, picture format, resolution, pictures a second, VSync, controls, players and the graphics interface. "As set in the F1 menu" leaves a choice to the game's own menu.
 - `--controls racing-triggers` puts accelerator and brake on the triggers and leaves the buttons free.
 - `--help` lists every option.
@@ -108,7 +109,7 @@ setup together with it ([together.py](tools/together.py)) comes from my [WRC 3](
 the line for 16:9 in the menu from my Enthusia port,
 the start window on Windows ([StartWindow.cs](packaging/StartWindow.cs)) from my WRC II Extreme port,
 the rule that Auto resolution waits for the compiler ([auto-compiling.patch](patches/auto-compiling.patch)) from my TOCA Race Driver 3 port (61414bf) by way of WRC II Extreme,
-strict VSync ([strict-vsync.patch](patches/strict-vsync.patch)) from my engine ps2nr (731d69c),
+strict VSync ([strict-vsync.patch](patches/strict-vsync.patch)), the resting screen ([screen-awake.patch](patches/screen-awake.patch)), the check of the folder on Windows and the temporary folder of the setup from my engine ps2nr (731d69c, 221f85b, 64fc91c, 5befb5e),
 the search for vector programs ([vectors.py](tools/vectors.py)) from Kaido Battle 2 and Tokyo Xtreme Racer Zero,
 the driving keys and the note at the start from [WRC: Rally Evolved](https://github.com/PipeKnight/wrc-rally-evolved). Achievements use
 [rcheevos](https://github.com/RetroAchievements/rcheevos). MIT licence. No code comes from other Bomberman Kart

@@ -1,5 +1,16 @@
 # Bomberman Kart — development status
 
+## 2027-01-02 · Small repairs of setup and window, for the version after 1.0.4
+
+- **A minimized window lets the screen sleep,** and so does the F1 menu after five minutes without input ([patch](../patches/screen-awake.patch), from ps2nr, 221f85b and 7a43df3, which tested it on Windows and Linux with a made-up picture). Until now the game kept the screen awake from start to end.
+- **Python 3.9 is enough.** The setup used a word that came with Python 3.10. A Mac's own Python is 3.9, so there the setup would have ended after the whole game was compiled. `tests/player_python.py` reads every script of the package for such words, and the
+  macOS package now builds and runs its made-up program with Apple's Python.
+- **The folder of another port is refused on Windows,** also a place inside it. Tests: `tests/game_folder.ps1`, `tests/windows_folder.py`.
+- **Windows PowerShell loads its two modules by name.** On a computer with many modules the tool installer spent 10 to 40 seconds looking for them (measured for ps2nr).
+- **Linux: a compiler that answers slowly is not a missing one.** On a very busy computer the setup fetched 320 MB of build tools although the system had its own.
+
+Seen so far: all patches apply to clean sources, the tests without a disc pass on Linux. **Not tried in the game yet.**
+
 ## 2027-01-02 · Strict VSync, for the version after 1.0.4
 
 VSync in F1 now goes off, on, strict ([patch](../patches/strict-vsync.patch), from my engine ps2nr, 731d69c). Strict shows every picture in its turn, for a system that tears with "on" as well. The menu offers it only where the two differ.

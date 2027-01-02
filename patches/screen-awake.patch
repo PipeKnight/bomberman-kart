@@ -1,0 +1,92 @@
+The screen may sleep while the window is minimized, and while the game waits in the F1 menu and nobody has touched anything for five minutes.
+From my engine ps2nr, 221f85b and 7a43df3 (MIT), unchanged.
+
+--- a/host/screen_awake.hpp
++++ b/host/screen_awake.hpp
+@@ -0,0 +1,66 @@
++// The screen stays awake while the game is played. It may sleep while the window is minimized, and while the game waits in the quick menu and nobody has
++// touched anything for five minutes.
++//
++// SDL keeps the screen awake from its start to its end. Why five minutes in the menu: a system counts from the last key or mouse movement, and a player with a
++// controller may have had none for an hour. Let go at once, the screen could turn dark in the moment the menu opens. After that the player's own time counts.
++// A player who sets SDL's own SDL_VIDEO_ALLOW_SCREENSAVER=1 is left alone. PS2_TEST_MENU_REST=<milliseconds> replaces the five minutes. Test: tests/pointer_and_sleep.py.
++#pragma once
++
++#include <SDL.h>
++#include <SDL_syswm.h>
++
++#include <cstdlib>
++
++namespace screen_awake {
++
++// SDL (2.30 and 2.32) cannot let go on an X server without a desktop's screen saver service: asked to, it finds nothing that it told that service and is done
++// (SDL_DBus_ScreensaverInhibit), and what it told the X server before stays. X counts for each program, so one more "let go" too many does nothing.
++inline void let_go_of_x11(SDL_Window *window) {
++#if defined(__linux__) && defined(SDL_VIDEO_DRIVER_X11)
++    SDL_SysWMinfo info;
++    SDL_VERSION(&info.version);
++    if (!SDL_GetWindowWMInfo(window, &info) || info.subsystem != SDL_SYSWM_X11) return;
++    static void *const lib = SDL_LoadObject("libXss.so.1");
++    static const auto suspend = lib ? reinterpret_cast<void (*)(void *, int)>(SDL_LoadFunction(lib, "XScreenSaverSuspend")) : nullptr;
++    if (suspend) suspend(info.info.x11.display, 0);
++#else
++    (void)window;
++#endif
++}
++
++inline Uint32 g_touched = 0;  // when the player last did something (SDL_GetTicks)
++
++// every event
++inline void heard(const SDL_Event &e) {
++    switch (e.type) {
++    case SDL_CONTROLLERAXISMOTION:
++        if (e.caxis.value > -12000 && e.caxis.value < 12000) return;  // a stick at rest is not always still
++        break;
++    case SDL_KEYDOWN: case SDL_FINGERDOWN: case SDL_MOUSEMOTION: case SDL_MOUSEBUTTONDOWN: case SDL_MOUSEWHEEL: case SDL_CONTROLLERBUTTONDOWN: case SDL_JOYBUTTONDOWN: case SDL_JOYHATMOTION: break;
++    default: return;
++    }
++    g_touched = SDL_GetTicks();
++}
++
++// with every look at the events; `waits`: the game stands still in the quick menu
++inline void follow(SDL_Window *window, bool waits) {
++    static const bool ours = !SDL_GetHintBoolean(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, SDL_FALSE);
++    static const Uint32 patience = [] {
++        const char *set = std::getenv("PS2_TEST_MENU_REST");
++        return set ? static_cast<Uint32>(std::strtoul(set, nullptr, 10)) : 5u * 60u * 1000u;
++    }();
++    static bool waited = false;
++    if (!window || !ours) return;
++    if (waits && !waited) g_touched = SDL_GetTicks();
++    waited = waits;
++    const bool rest = (SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED) || (waits && SDL_GetTicks() - g_touched >= patience);
++    if (rest == (SDL_IsScreenSaverEnabled() == SDL_TRUE)) return;
++    if (rest) {
++        SDL_EnableScreenSaver();
++        let_go_of_x11(window);
++    } else {
++        SDL_DisableScreenSaver();
++    }
++}
++
++}  // namespace screen_awake
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -52,6 +52,7 @@
+ #include <vector>
+ 
+ #include "full_screen.hpp"
++#include "screen_awake.hpp"
+ #include "keymap.hpp"
+ #include "pad_guess.hpp"
+ #include "pad_ports.hpp"
+@@ -1869,7 +1870,9 @@
+     ps2::quick_watchdog();
+     take_key_card_answer();
+     SDL_Event e;
++    screen_awake::follow(g_window, g_menu.is_open());
+     while (timed_poll_event(e)) {
++        screen_awake::heard(e);
+         window_stage("handling a window event");
+         const EventTimer event_timer{e.type};
+         if (ra::event(e, g_menu.is_open() || wheel::step >= 0)) continue;

@@ -22,7 +22,7 @@ from test_tools import made_up_disc  # noqa: E402
 CSC = [os.environ.get("CSC") or str(Path(os.environ["SystemRoot"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe")]
 PARTS = "first", "moving", "refusing"
 PART = sys.argv[1] if sys.argv[1:] else ""
-NAME, CARD, WINE = f"FolderTest{PART.title()}Recomp", "BombermanKart.ps2", bool(os.environ.get("WINEPREFIX"))
+NAME, CARD, WINE = f"BombermanKartFolderTest{PART.title()}", "BombermanKart.ps2", bool(os.environ.get("WINEPREFIX"))
 REPORT = r"""using System; using System.Diagnostics; using System.IO;
 class Report {
     static void Main(string[] args) {
@@ -445,6 +445,20 @@ def refusing(temp, other, report, disc, note, usual, built):
     alone = other / "Alone"
     alone.mkdir()
     shutil.copy(built, alone / "Game.exe")
+    game = other / "Another Game"
+    for name in ("AnotherGame.ps2", "keys.ini", "cache/setup/x"):
+        (game / name).parent.mkdir(parents=True, exist_ok=True)
+        (game / name).write_text("not ours")
+    before = tree(game)
+    run = Program(alone / "Game.exe", report)
+    run.choose_disc(disc)
+    field, buttons, said = run.folder()
+    for place in (game, game / "inside"):
+        run.write(field, place)
+        check("the folder of another game is refused" + (", and a folder in it" if place != game else ""), not enabled(buttons["Use this folder"]) and "files of another game" in said(), said())
+    run.press(buttons["Cancel"])
+    run.process.wait(60)
+    check("and nothing in it is changed", tree(game) == before)
     compiled(temp, alone / "Huge.exe", ("2560L << 20", "2560L << 40"))
     run = Program(alone / "Huge.exe", report)
     run.choose_disc(disc)

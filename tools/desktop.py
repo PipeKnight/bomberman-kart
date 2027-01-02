@@ -22,6 +22,7 @@ from build import EXE, ROOT
 import disc as discs
 import linux_tools
 import rates
+from scratch import scratch
 import symbols
 import tidy
 import together
@@ -313,7 +314,7 @@ def warm_card(slot, command, compiler, api="auto"):
             news = time.monotonic()
             progress(0.99, f"Preparing the graphics card, {news - start:.0f} seconds so far")
     try:
-        with tempfile.TemporaryDirectory(dir=slot, ignore_cleanup_errors=True) as temp, log.open("wb") as stream:
+        with scratch(slot) as temp, log.open("wb") as stream:
             watch([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--window",
                    "--frames", "2"], env, stream, look, timeout=180)
         text = log.read_text(errors="replace")
@@ -330,7 +331,7 @@ def starts(slot, command, compiler):
     """Whether the built game runs at all: one picture with the software renderer."""
     log = slot / "warm-start.log"
     try:
-        with tempfile.TemporaryDirectory(dir=slot, ignore_cleanup_errors=True) as temp, log.open("wb") as stream:
+        with scratch(slot) as temp, log.open("wb") as stream:
             watch([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--frames", "1"],
                   environment(slot, compiler, "software"), stream, lambda: None, timeout=600)
     except (OSError, subprocess.SubprocessError):

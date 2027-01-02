@@ -74,6 +74,8 @@ def main():
         if not built or not loaded or int(loaded[1]) != built or "new vector programs compiled" in logs["window again"]:
             raise SystemExit(f"Vector programs were not reused:\n{logs['window again'][-4000:]}")
         print(f"Package: runner built and run at 50 Hz and in a window; {built} vector programs compiled once and reused")
+        if not desktop.starts(work, [work / desktop.RUNNER, program, "--pal"], compiler):  # the setup's own try, with its temporary folder
+            raise SystemExit(f"The setup's first start failed\n{(work / 'warm-start.log').read_text(errors='replace')[-4000:]}")
         # The start of a player, who chooses nothing. The machines that build the packages have no graphics card, those with Windows only Microsoft's
         # Basic Render Driver: there the software renderer has to draw. The second round takes that driver all the same, to see what it does; its result is only shown.
         card = desktop.environment(work, compiler, "auto")
