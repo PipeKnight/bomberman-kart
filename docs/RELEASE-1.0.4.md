@@ -49,9 +49,9 @@ The quick menu holds quick saves, picture, resolution, keys and the multitap. Fo
 
 ### What I tested
 
-- **New in this version, on Linux:** the whole setup from my disc image, which finds and compiles 139 vector programs. The first race, Tag Battle and Tandem Battle then compiled nothing more. With a compiler that always fails, the setup goes on.
+- **New in this version, on Linux:** the whole setup from my disc image, which finds and compiles 139 vector programs. Nine drives through the game's modes, most of them short, then compiled nothing more. With a compiler that always fails, the setup goes on.
 - **A slow drive,** made up, on Linux: film, menus and the way into the first race gave the same sound and pictures as on a quick one. Film, menus and loading waited 10 seconds for it instead of 27.
-- **The start window,** on GitHub's Windows machine with a made-up disc image, used by a program like a player: every setting reaches the game and is kept, wrong images are named, and it can be switched off. **Nobody has used it by hand yet.**
+- **The start window,** on GitHub's Windows machine with a made-up disc image, used by a program like a player: every setting reaches the game and is kept, wrong images are named, and it can be switched off. **Nobody has used it by hand yet, and I have not tried this version's Windows program with the real disc.** That is how far I got with 1.0.3, under Wine.
 - **The finished files of 1.0.3, on Linux:** the setup from my disc image, a race from power-on in a window, each setting for RecompLauncher, and the update from 1.0.2 with memory card, keys and a quick save kept.
 - **The finished Windows program of 1.0.3, under Wine:** it accepts the right disc and refuses a wrong one. The whole setup beside the program, the move to another drive, and the update of a 1.0.2 installation, which shrank from 1.4 to 0.5 GB. Card, keys and quick save stayed the same each time.
 - **At 50 the game is the same as before:** one recorded Grand Prix race gives the same 254 seconds of sound as with 1.0.3, and the 25 pictures recorded for it.

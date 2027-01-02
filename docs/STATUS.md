@@ -39,6 +39,11 @@ After a player's report about another of my ports I looked for the same faults h
     the disk instead of 27.1. The first read at a new place still waits, up to 0.7 seconds here.
 - **The setup of that package** took 12 minutes with four busy threads and made 139 vector programs; its unseen race added none.
 - **At 50 as in 1.0.3:** the recorded Grand Prix race gives the same 254 seconds of sound and the same number of cycles as 1.0.3, and the 25 pictures of `tests/grand-prix-cold-boot-software.sha256`. It compiled nothing.
+- **The other modes with these programs,** recorded inputs, short looks and no whole races: Speed Race, Battle Race and Football (Challenge Games) with four players, Random Challenge, Time Attack and a second race with
+  four players. All 139 programs were loaded and none was compiled. I looked at the pictures. In Speed Race, Football, Random Challenge and the second race all pictures that had been recorded before are the same. Battle Race
+  and Time Attack go another way than in their recordings of 23 December; the comparison with 1.0.3 is still to come.
+- **A check for a real PC** is ready: `tests/pc_check.py`, from my port of Racing Battle. Without questions it tries another game's disc, the whole setup, a race at 60 with the F1 menu used while driving and a second start, in at most
+  15 minutes, and then deletes everything. It has not run with the game yet. GitHub's Windows machine tries it with made-up programs in every package build.
 
 ## 2026-12-31 · 1.0.3: the finished files
 
