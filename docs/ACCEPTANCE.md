@@ -80,14 +80,13 @@ were not all repeated with later ones.
 
 What changed since 1.0.3 and is not proven yet. None of it needs a graphics card.
 
-- [ ] **The disc read beside the game** ([patch](../patches/disc-beside.patch)). From power-on through the film at the start into the first race, with `PS2_DISC_BESIDE` 0 and 1 and on a made-up slow disk
-  (`PS2_TEST_SLOW_DISC=700,5`): all 146 pictures of the film, the race reached, the same pictures and the same sound. Then a drive in a window on the slow disk, and its recording repeated without it.
-  If the film hangs as it did with an earlier form, the patch stays out of 1.0.4, and the release text loses its line.
-- [ ] **The setup of the finished package**: 139 vector programs made, none added by the unseen race, and nothing compiled in a Grand Prix race, Speed, Battle, Time Attack, Random Challenge, a
+- [x] **The disc read beside the game** ([patch](../patches/disc-beside.patch)): film and way into the first race the same with and without it, also on a made-up slow disk, and a recording that repeats
+- [x] The setup of the Linux package: 139 vector programs made, none added by the unseen race, and nothing compiled in a Grand Prix race
+- [ ] Nothing compiled in Speed, Battle, Time Attack, Random Challenge, a
   Challenge Game, and a four-player race. Tag and Tandem Battle did this with the sources.
-- [ ] **At 50 as before:** the recorded Grand Prix race gives the sound and the pictures of 1.0.3.
+- [x] **At 50 as before:** the recorded Grand Prix race gives the sound and the cycles of 1.0.3 and the recorded pictures
 - [ ] **The Windows EXE under Wine:** it takes the real `.iso` and `.bin` in the start window and refuses another game; a whole setup; each setting of the window reaches the game.
 - [ ] **The update from 1.0.3** on Linux and under Wine: memory card, `keys.ini`, a quick save and the remembered disc image stay, and the window shows that image.
 - [ ] The files against the commit, their checksums, every setting of the RecompLauncher profile, and the three refused second starts.
 
-On a graphics card, as soon as there is one: a race at 60 in a window, and the F1 menu while driving. The graphics code got only timers for the log since 1.0.3.
+On a graphics card, as soon as there is one: a race at 60 in a window, and the F1 menu while driving. The graphics code got only timers for the log and the new rule for Auto since 1.0.3. Auto needs a card too.

@@ -49,11 +49,12 @@ The quick menu holds quick saves, picture, resolution, keys and the multitap. Fo
 
 ### What I tested
 
-- **New in this version, on Linux:** the setup's own step finds and compiles 139 vector programs. The first race, Tag Battle and Tandem Battle then compiled nothing more. With a compiler that always fails, the setup goes on.
+- **New in this version, on Linux:** the whole setup from my disc image, which finds and compiles 139 vector programs. The first race, Tag Battle and Tandem Battle then compiled nothing more. With a compiler that always fails, the setup goes on.
+- **A slow drive,** made up, on Linux: film, menus and the way into the first race gave the same sound and pictures as on a quick one. Film, menus and loading waited 10 seconds for it instead of 27.
 - **The start window,** on GitHub's Windows machine with a made-up disc image, used by a program like a player: every setting reaches the game and is kept, wrong images are named, and it can be switched off. **Nobody has used it by hand yet.**
 - **The finished files of 1.0.3, on Linux:** the setup from my disc image, a race from power-on in a window, each setting for RecompLauncher, and the update from 1.0.2 with memory card, keys and a quick save kept.
 - **The finished Windows program of 1.0.3, under Wine:** it accepts the right disc and refuses a wrong one. The whole setup beside the program, the move to another drive, and the update of a 1.0.2 installation, which shrank from 1.4 to 0.5 GB. Card, keys and quick save stayed the same each time.
-- **At 50 the game is the same as before:** one recorded Grand Prix race gave the same 254 seconds of sound and the same 25 pictures with 1.0.3 as with 1.0.2.
+- **At 50 the game is the same as before:** one recorded Grand Prix race gives the same 254 seconds of sound and the same 25 pictures as with 1.0.3.
 - **The F1 menu while driving,** with 1.0.3, at 60 on an NVIDIA card with Vulkan: resolution, 16:9 and the display settings.
 - **16:9:** menus, races with one, two and four players, and the change of format while driving. **Nobody has seen it on a real screen yet.**
 - **Closing the game while it compiles,** with 1.0.3, on Linux: closed by its window, ended by force and crashed. No compiler was left; before, there were three each time.

@@ -32,8 +32,13 @@ After a player's report about another of my ports I looked for the same faults h
 - **The disc is read beside the game** ([patch](../patches/disc-beside.patch), from my engine ps2nr, dfd8b2b). Until now the image was read on the game's own thread, so a slow disc stopped picture and sound.
   Now a thread of its own reads it, and stays ahead in films, loading and music. The game sees the same as before and waits only if the bytes are still not there. Its test without game data is part of the
   package check, also as on a busy computer.
-- **Not tried with this game yet.** An earlier form of the patch hung the film at the start: with every read 700 ms longer it stopped after 100 of 146 pictures, and no race was reached. So the film, a race
-  and a recording on a slow disc have to pass before a release.
+- **Tried on 2 January 2027 with the real disc, drawn by the processor,** with the Linux package of `0dbb541`. An earlier form had hung the film at the start, so this was looked at first:
+  - Film to its end and the way into the first race, without the reader, with it, and with it on a slow disk (every fifth read 700 ms longer): the same sound, the same number of cycles and the same pictures
+    (49 of the film's part, 9 of the longer way).
+  - In a window on a slow disk, film, menus and loading up to just before the race: the same as without the reader, and the recording of that drive repeats. In the slow seconds the game waited 9.9 seconds for
+    the disk instead of 27.1. The first read at a new place still waits, up to 0.7 seconds here.
+- **The setup of that package** took 12 minutes with four busy threads and made 139 vector programs; its unseen race added none.
+- **At 50 as in 1.0.3:** the recorded Grand Prix race gives the same 254 seconds of sound and the same number of cycles as 1.0.3, and the 25 pictures of `tests/grand-prix-cold-boot-software.sha256`. It compiled nothing.
 
 ## 2026-12-31 · 1.0.3: the finished files
 
