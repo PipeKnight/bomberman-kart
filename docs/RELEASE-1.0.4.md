@@ -56,6 +56,7 @@ The quick menu holds quick saves, picture, resolution, keys and the multitap. Fo
 - **The finished Windows program of 1.0.3, under Wine:** it accepts the right disc and refuses a wrong one. The whole setup beside the program, the move to another drive, and the update of a 1.0.2 installation, which shrank from 1.4 to 0.5 GB. Card, keys and quick save stayed the same each time.
 - **At 50 the game is the same as before:** one recorded Grand Prix race gives the same 254 seconds of sound as with 1.0.3, and the 25 pictures recorded for it. The start of a Battle Race and of a Time Attack gives the same 83 pictures as with 1.0.3.
 - **The F1 menu while driving,** with 1.0.3, at 60 on an NVIDIA card with Vulkan: resolution, 16:9 and the display settings.
+- **The change to the resolution Auto** passed its own test, which needs no game. I have not seen it in the game on a graphics card yet.
 - **16:9:** menus, races with one, two and four players, and the change of format while driving. **Nobody has seen it on a real screen yet.**
 - **Closing the game while it compiles,** with 1.0.3, on Linux: closed by its window, ended by force and crashed. No compiler was left; before, there were three each time.
 - **60,** with 1.0.2: a test driver finished a whole Grand Prix race over three laps, a round of the classic mode and four Challenge Games. **Nobody has seen 60 on a screen at full speed yet.**
