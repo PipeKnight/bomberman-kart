@@ -1,6 +1,10 @@
 # Bomberman Kart — development status
 
-## 2027-01-01 · A start window with settings on Windows (next version, not released)
+## 2027-01-02 · 1.0.4
+
+The changes are described in the next two sections and the [release text](RELEASE-1.0.4.md), the open checks in [ACCEPTANCE](ACCEPTANCE.md). No real disc was tried with the Windows program of this version: the new server has no Wine.
+
+## 2027-01-01 · A start window with settings on Windows (for 1.0.4)
 
 Started without options, the Windows program now shows one window instead of the choice of a file: disc image, full screen, picture format, resolution, pictures a second, VSync, controls, players and
 graphics interface. It remembers them in `start.txt` in the game's folder. "As set in the F1 menu" gives no option, so the choice in the game's menu counts. The window can be switched off; `--settings` or
@@ -13,7 +17,7 @@ Ctrl held at the start brings it back. An image that is not there or is another 
 - **Auto in this window waits for the compiler** ([patch](../patches/auto-compiling.patch)). While vector programs were compiled, the game was slow, and Auto took that for a slow graphics card and stayed at 1x. Its test
   without game data, `ps2autoscaletest`, is part of the package check. The limit it uses was measured in TOCA Race Driver 3, not in this game.
 
-## 2027-01-01 · Every vector program before the first drive, and a setup that goes on (next version, not released)
+## 2027-01-01 · Every vector program before the first drive, and a setup that goes on (for 1.0.4)
 
 After a player's report about another of my ports I looked for the same faults here. Only one edition of the disc is accepted, so no edition was left out.
 
@@ -41,7 +45,7 @@ After a player's report about another of my ports I looked for the same faults h
 - **At 50 as in 1.0.3:** the recorded Grand Prix race gives the same 254 seconds of sound and the same number of cycles as 1.0.3, and the 25 pictures of `tests/grand-prix-cold-boot-software.sha256`. It compiled nothing.
 - **The other modes with these programs,** recorded inputs, short looks and no whole races: Speed Race, Battle Race and Football (Challenge Games) with four players, Random Challenge, Time Attack and a second race with
   four players. All 139 programs were loaded and none was compiled. I looked at the pictures. In Speed Race, Football, Random Challenge and the second race all pictures that had been recorded before are the same. Battle Race
-  and Time Attack go another way than in their recordings of 23 December; the comparison with 1.0.3 is still to come.
+  and Time Attack go another way than in their recordings of 23 December, but with the public 1.0.3 they give the same 34 and 49 pictures as with this version. (The last picture of Time Attack is missing: the run with 1.0.3 met its time limit.)
 - **A check for a real PC** is ready: `tests/pc_check.py`, from my port of Racing Battle. Without questions it tries another game's disc, the whole setup, a race at 60 with the F1 menu used while driving and a second start, in at most
   15 minutes, and then deletes everything. It has not run with the game yet. GitHub's Windows machine tries it with made-up programs in every package build.
 

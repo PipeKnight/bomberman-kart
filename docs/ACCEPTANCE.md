@@ -83,7 +83,7 @@ What changed since 1.0.3 and is not proven yet. None of it needs a graphics card
 - [x] **The disc read beside the game** ([patch](../patches/disc-beside.patch)): film and way into the first race the same with and without it, also on a made-up slow disk, and a recording that repeats
 - [x] The setup of the Linux package: 139 vector programs made, none added by the unseen race, and nothing compiled in a Grand Prix race
 - [x] Nothing compiled in Speed Race, Battle Race, Time Attack, Random Challenge, Football (a Challenge Game) and a four-player race; short looks. Tag and Tandem Battle did this with the sources
-- [ ] Battle Race and Time Attack give the same pictures as with 1.0.3 (they differ from their recordings of 23 December)
+- [x] Battle Race and Time Attack give the same pictures as with 1.0.3 (both differ from their recordings of 23 December)
 - [x] **At 50 as before:** the recorded Grand Prix race gives the sound and the cycles of 1.0.3 and the recorded pictures
 - [ ] **The Windows EXE under Wine:** it takes the real `.iso` and `.bin` in the start window and refuses another game; a whole setup; each setting of the window reaches the game.
 - [ ] **The update from 1.0.3** on Linux and under Wine: memory card, `keys.ini`, a quick save and the remembered disc image stay, and the window shows that image.
